@@ -915,6 +915,13 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
                      height: calc(var(--text-xl) * 1.3); color: var(--text);
                      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pick-choice.is-empty .pick-choice-title { color: var(--text-dim); }
+/* 1분 말하기: three question cards and a field sit under the choice, and with
+   the label and situations too, 시작 and its step line fell below a laptop's
+   fold (820px tall), where a panel taller than the cards never sticks. The
+   questions say what the theme is about, so the choice keeps to its name. The
+   mode is fixed for the screen's life, so this never changes in place. */
+#pick.is-timed .pick-choice > .label,
+#pick.is-timed .pick-choice-desc { display: none; }
 .pick-choice-desc { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--text-dim);
                     height: calc(var(--text-sm) * 1.5 * 2); overflow: hidden;
                     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

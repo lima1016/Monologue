@@ -1047,3 +1047,72 @@ test('수업 has no theme: the panel is off and the screen is one column; anothe
   assert.equal($('pick-choice').hidden, false);
   assert.equal($('pick').classList.contains('is-lesson'), false);
 });
+
+test('1분 말하기: another tab keeps naming the theme whose questions are on screen', async () => {
+  timedRoutes();
+  await pick.openPick('timed');
+  await pick.selectTheme('cafe-restaurant');
+  pick.selectCategory('travel');
+  assert.equal(questionCards().length, 3, "the first tab's questions are still the ones 시작 would use");
+  assert.equal(choice()[0], '카페·음식점 주문');
+  assert.equal(choiceEmpty(), false);
+});
+
+test('1분 말하기 marks the screen so its panel keeps to the name', async () => {
+  timedRoutes();
+  await pick.openPick('timed');
+  assert.equal($('pick').classList.contains('is-timed'), true);
+  await pick.openPick('free');
+  assert.equal($('pick').classList.contains('is-timed'), false);
+});
+
+test('a typed wish is what the panel names, over the theme, until it is emptied', async () => {
+  routes();
+  await pick.openPick('script');
+  await pick.selectTheme('cafe-restaurant');
+  $('wish').value = '  이사 업체에 견적 묻기 ';
+  pick.onWishInput();
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.wish, '이사 업체에 견적 묻기']);
+  assert.equal(choiceEmpty(), false);
+  $('wish').value = '   ';
+  pick.onWishInput();
+  assert.equal(choice()[0], '카페·음식점 주문');
+});
+
+test("1분 말하기: the learner's own question is what the panel names", async () => {
+  timedRoutes();
+  await pick.openPick('timed');
+  await pick.selectTheme('cafe-restaurant');
+  $('pick-own').value = 'What is your dream job?';
+  pick.onOwnInput();
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.own, 'What is your dream job?']);
+  $('pick-own').value = '';
+  pick.onOwnInput();
+  assert.equal(choice()[0], '카페·음식점 주문');
+});
+
+test('the draw line only where the tab has a ready theme to draw; loading says so', async () => {
+  let release;
+  const held = new Promise((r) => { release = r; });
+  stubFetch(async (url) => {
+    if (url.startsWith('/api/themes')) { await held; return jsonResponse({ themes: THEMES }); }
+    return jsonResponse({ scenarios: [] });
+  });
+  const opening = pick.openPick('free');
+  await tick();
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.none, pick.CHOICE_TEXT.loading]);
+  release();
+  await opening;
+  assert.equal(choice()[1], pick.CHOICE_TEXT.draw);          // 일상 has 카페 ready
+  pick.selectCategory('smalltalk');                           // nothing in it
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.none, pick.CHOICE_TEXT.empty]);
+});
+
+test('a tab whose themes are all still being prepared does not promise a draw', async () => {
+  stubFetch(async (url) => {
+    if (url.startsWith('/api/themes')) return jsonResponse({ themes: [THEMES[1]] });   // 쇼핑, nothing ready
+    return jsonResponse({ scenarios: [] });
+  });
+  await pick.openPick('script');
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.none, pick.CHOICE_TEXT.empty]);
+});

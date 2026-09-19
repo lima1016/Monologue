@@ -118,3 +118,9 @@ def test_no_motion_and_no_literal_colours_on_the_new_rules():
         for word in ("transform", "animation", "transition"):
             assert word not in body, (sel, word)
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgb|hsl", body), sel
+
+
+def test_in_1_minute_speaking_the_choice_keeps_to_its_name_so_start_stays_above_the_fold():
+    # 1570x820: with the label and situations too, #start-status ended at 871px.
+    m = re.search(r"#pick\.is-timed \.pick-choice > \.label,\s*#pick\.is-timed \.pick-choice-desc \{([^}]*)\}", COMPONENTS)
+    assert m and "display: none" in m.group(1)
