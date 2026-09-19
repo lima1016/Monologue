@@ -233,27 +233,39 @@
         <button type="button" data-language="ja">日本語</button>
       </span>
     </div>
-    <div id="pick-themes">
-      <div id="category-tabs" class="tabs" role="tablist"></div>
-      <div id="theme-grid" class="theme-grid"></div>
-    </div>
-    <!-- 1분 말하기 only: a theme's three questions, or the learner's own. -->
-    <div id="pick-questions" hidden>
-      <div class="question-head">
-        <p id="pick-questions-status" class="hint fade" role="status" aria-live="polite"></p>
-        <button id="pick-question-retry" type="button" class="ghost fade is-invisible" aria-hidden="true"></button>
+    <!-- Wide: the tabs and cards on the left, the choice and 시작 in a panel
+         on the right that stays in view. <=900px: one column, in this order. -->
+    <div id="pick-body" class="pick-body">
+      <div id="pick-themes">
+        <div id="category-tabs" class="tabs" role="tablist"></div>
+        <div id="theme-grid" class="theme-grid"></div>
       </div>
-      <div id="pick-question-list" class="question-list"></div>
-      <input id="pick-own" type="text" aria-label="직접 입력" placeholder="직접 입력: 말하고 싶은 질문을 써 보세요">
-    </div>
-    <div class="home-ask" id="wish-box">
-      <input id="wish" type="text" aria-label="직접 만들기">
-      <p id="wish-hint" class="hint"></p>
-    </div>
-    <button id="btn-start" class="primary btn-stable">시작</button>
-    <div id="start-status" class="start-status is-invisible" aria-hidden="true">
-      <div class="thinking"><i></i><i></i><i></i></div>
-      <span id="start-status-text"></span>
+      <div id="pick-side" class="pick-side">
+        <!-- What 시작 starts, from pick.js's own choice; a guide line until there is one. -->
+        <div id="pick-choice" class="panel pick-choice" aria-live="polite" aria-atomic="true">
+          <p class="label">고른 테마</p>
+          <p id="pick-choice-title" class="pick-choice-title"></p>
+          <p id="pick-choice-desc" class="pick-choice-desc"></p>
+        </div>
+        <!-- 1분 말하기 only: a theme's three questions, or the learner's own. -->
+        <div id="pick-questions" hidden>
+          <div class="question-head">
+            <p id="pick-questions-status" class="hint fade" role="status" aria-live="polite"></p>
+            <button id="pick-question-retry" type="button" class="ghost fade is-invisible" aria-hidden="true"></button>
+          </div>
+          <div id="pick-question-list" class="question-list"></div>
+          <input id="pick-own" type="text" aria-label="직접 입력" placeholder="직접 입력: 말하고 싶은 질문을 써 보세요">
+        </div>
+        <div class="home-ask" id="wish-box">
+          <input id="wish" type="text" aria-label="직접 만들기">
+          <p id="wish-hint" class="hint"></p>
+        </div>
+        <button id="btn-start" class="primary btn-stable">시작</button>
+        <div id="start-status" class="start-status is-invisible" aria-hidden="true">
+          <div class="thinking"><i></i><i></i><i></i></div>
+          <span id="start-status-text"></span>
+        </div>
+      </div>
     </div>
   </section>
 

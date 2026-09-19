@@ -101,6 +101,8 @@
      side column on the 성장 tab (growth.js's CAL_SIDE_W is the same 200). */
   --mypage-nav-w: 240px;
   --growth-cal-side: 200px;
+  /* Theme picking: the panel on the right that names the choice and holds 시작. */
+  --pick-side-w: 360px;
   /* The one duration every fade/enter/skeleton animation in this pass shares
      -- see tests/test_ui_stability_css.py and the design spec's R1-R9. */
   --dur-fast: 150ms;

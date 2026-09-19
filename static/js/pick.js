@@ -31,6 +31,16 @@ export const QUESTION_TEXT = {
   retry: '다시 시도',
 };
 
+/* The panel beside the grid (#pick-choice) while nothing is chosen: what 시작
+   would do then. Free and script draw a ready theme from the tab on screen
+   (drawFromTab); 1분 말하기 waits for a question, which may be the learner's own. */
+export const CHOICE_TEXT = {
+  none: '테마를 골라 주세요',
+  draw: '안 고르면 이 탭에서 하나 골라 시작해요',
+  timed: '질문은 직접 써도 돼요',
+  mine: '내가 만든 것',
+};
+
 export const CATEGORY_LABELS = {
   daily: '일상', travel: '여행', smalltalk: '스몰토크', business: '비즈니스', mine: '내가 만든 것',
 };
@@ -109,6 +119,10 @@ export async function openPick(mode) {
   $('pick-mode').textContent = MODE_LABELS[mode] || mode;
   const lesson = mode === 'lesson';
   $('pick-themes').hidden = lesson;
+  // 수업 takes a topic, not a theme: no choice to name, and the screen is the
+  // one narrow column of its field and 시작.
+  $('pick-choice').hidden = lesson;
+  $('pick').classList.toggle('is-lesson', lesson);
   // 1분 말하기 has its own field (#pick-own, under the questions): #wish would
   // build a scenario, which this mode does not have.
   const timed = mode === 'timed';
@@ -452,7 +466,42 @@ function drawFromTab(mode) {
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
 }
 
+/* Written only when it changes: the panel is a live region, and a render for
+   some other reason (a question landing, a lock) must not announce it again. */
+function setText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+/* #pick-choice: the theme or scenario `selected` holds -- the one 시작 starts --
+   or, with none, the guide line. Both states fill the same two rows (the CSS
+   holds each to its height), so a choice, a tab switch or a reload changes the
+   words and nothing under them moves. */
+function renderChoice() {
+  let title = CHOICE_TEXT.none;
+  let desc = state.mode === 'timed' ? CHOICE_TEXT.timed : CHOICE_TEXT.draw;
+  let chosenOne = false;
+  if (selected?.kind === 'theme') {
+    const theme = themes.find((t) => t.id === selected.id);
+    if (theme) {
+      title = theme.title;
+      desc = (theme.situations || []).join(' · ') || NBSP;
+      chosenOne = true;
+    }
+  } else if (selected?.kind === 'scenario') {
+    const own = mine.find((s) => s.id === selected.id);
+    if (own) {
+      title = own.title;
+      desc = own.goal || CHOICE_TEXT.mine;
+      chosenOne = true;
+    }
+  }
+  setText($('pick-choice-title'), title);
+  setText($('pick-choice-desc'), desc);
+  $('pick-choice').classList.toggle('is-empty', !chosenOne);
+}
+
 function render() {
+  renderChoice();
   $('btn-start').disabled = state.mode === 'timed' ? (locked || !timedChoice()) : (locked || loading);
   renderQuestions();
   const tabs = $('category-tabs');

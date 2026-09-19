@@ -947,3 +947,103 @@ test("startTheme('timed', …) goes to the theme's questions and does not start"
   assert.equal(seen.sessions.length, 0);
   assert.equal(seen.opened.length, 0);
 });
+
+/* ---------- the panel beside the grid: what 시작 starts ----------
+
+   #pick-choice names the theme (or the learner's own scenario) pick.js is
+   holding -- the same choice 시작 uses -- and, until there is one, a guide
+   line in the same two rows, so nothing under it moves as it changes. */
+const choice = () => [$('pick-choice-title').textContent, $('pick-choice-desc').textContent];
+const choiceEmpty = () => $('pick-choice').classList.contains('is-empty');
+
+test('before a choice the panel says what 시작 would do, in the rows a choice uses', async () => {
+  routes();
+  await pick.openPick('script');
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.none, pick.CHOICE_TEXT.draw]);
+  assert.equal(choiceEmpty(), true);
+  assert.equal($('pick-choice').hidden, false);
+});
+
+test('choosing a theme names it in the panel with its situations', async () => {
+  routes();
+  await pick.openPick('free');
+  await pick.selectTheme('cafe-restaurant');
+  assert.deepEqual(choice(), ['카페·음식점 주문', '메뉴 추천 묻기 · 포장 주문']);
+  assert.equal(choiceEmpty(), false);
+  pick.selectCategory('travel');
+  await pick.selectTheme('hotel');
+  assert.deepEqual(choice(), ['호텔', '체크인']);
+});
+
+test('a script theme is named the moment it is chosen, before its pick lands', async () => {
+  let release;
+  const held = new Promise((r) => { release = r; });
+  routes({ pick: async () => { await held; return jsonResponse({ id: 'lib-x', title: 't', situation: 's' }); } });
+  await pick.openPick('shadow');
+  const choosing = pick.selectTheme('cafe-restaurant');
+  assert.equal(choice()[0], '카페·음식점 주문');
+  release();
+  await choosing;
+  assert.equal(choice()[0], '카페·음식점 주문');
+});
+
+test('another tab drops the choice, and the panel goes back to the guide', async () => {
+  routes();
+  await pick.openPick('script');
+  await pick.selectTheme('cafe-restaurant');
+  pick.selectCategory('travel');
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.none, pick.CHOICE_TEXT.draw]);
+  assert.equal(choiceEmpty(), true);
+});
+
+test('a pick that fails clears the panel with the choice', async () => {
+  routes({ pick: async () => jsonResponse({ detail: '이 테마는 아직 준비되지 않았어요' }, { ok: false, status: 409 }) });
+  await pick.openPick('script');
+  await pick.selectTheme('cafe-restaurant');
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.none, pick.CHOICE_TEXT.draw]);
+});
+
+test("one of the learner's own scenarios is named with its goal, or as their own", async () => {
+  routes({ mine: [{ id: 'user-1', title: '이사 견적', type: 'script', goal: '견적을 받아 낸다' },
+                  { id: 'user-2', title: '택배 문의', type: 'script', goal: null }] });
+  await pick.openPick('script');
+  pick.selectCategory('mine');
+  pick.selectScenario('user-1');
+  assert.deepEqual(choice(), ['이사 견적', '견적을 받아 낸다']);
+  pick.selectScenario('user-2');
+  assert.deepEqual(choice(), ['택배 문의', pick.CHOICE_TEXT.mine]);
+});
+
+test('a language reload clears the panel with the list', async () => {
+  routes();
+  await pick.openPick('script');
+  await pick.selectTheme('cafe-restaurant');
+  state.language = 'ja';
+  await pick.loadThemes();
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.none, pick.CHOICE_TEXT.draw]);
+});
+
+test('1분 말하기 names the theme while its questions are still being made', async () => {
+  let release;
+  const held = new Promise((r) => { release = r; });
+  timedRoutes({ questions: async () => { await held; return jsonResponse({ questions: QUESTIONS }); } });
+  await pick.openPick('timed');
+  assert.deepEqual(choice(), [pick.CHOICE_TEXT.none, pick.CHOICE_TEXT.timed]);
+  const choosing = pick.selectTheme('cafe-restaurant');
+  await tick();
+  assert.equal($('pick-questions-status').textContent, '질문을 만들고 있어요');
+  assert.deepEqual(choice(), ['카페·음식점 주문', '메뉴 추천 묻기 · 포장 주문']);
+  release();
+  await choosing;
+  assert.deepEqual(choice(), ['카페·음식점 주문', '메뉴 추천 묻기 · 포장 주문']);
+});
+
+test('수업 has no theme: the panel is off and the screen is one column; another mode brings both back', async () => {
+  routes();
+  await pick.openPick('lesson');
+  assert.equal($('pick-choice').hidden, true);
+  assert.equal($('pick').classList.contains('is-lesson'), true);
+  await pick.openPick('free');
+  assert.equal($('pick-choice').hidden, false);
+  assert.equal($('pick').classList.contains('is-lesson'), false);
+});

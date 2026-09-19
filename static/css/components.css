@@ -889,13 +889,35 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 
 /* --- pick ---
 
-   One column: 모드 이름, 분류 탭, 테마 카드, 직접 만들기, 시작, 그 아래 단계
-   문구. The same width #home collapses to, so moving between the two does not
-   make the column jump. */
-#pick { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+   Wide: the head row across the top; under it the tabs and theme cards on the
+   left, and on the right a panel that stays in view (sticky) -- the choice,
+   1분 말하기's questions, 직접 만들기, 시작 and the step line under it. 수업 has
+   no themes, so it is the one narrow column of its field and 시작.
+   <=900px: one column in the phone's order (탭, 카드, 질문, 직접 만들기, 시작,
+   단계 문구), at the width #home collapses to. */
+#pick { max-width: var(--content-w); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+#pick.is-lesson { max-width: 640px; }
 .pick-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 #pick-mode { flex: 1; margin: 0; font-size: var(--text-2xl); font-weight: 750; color: var(--text); }
-#pick-themes { display: flex; flex-direction: column; gap: var(--space-3); }
+.pick-body { display: grid; grid-template-columns: minmax(0, 1fr) var(--pick-side-w);
+             gap: var(--space-6); align-items: start; }
+#pick.is-lesson .pick-body { grid-template-columns: minmax(0, 1fr); }
+#pick-themes { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.pick-side { position: sticky; top: var(--space-4); display: flex; flex-direction: column;
+             gap: var(--space-4); min-width: 0; --question-lines: 2; }
+/* The choice. The name is one line and the situations two, whether they hold
+   a choice or the guide line (.is-empty), so choosing, another tab or a
+   reload changes the words and never the panel's height -- 시작 under it
+   stays put. */
+.pick-choice { display: flex; flex-direction: column; gap: var(--space-2); }
+.pick-choice .label { margin: 0; }
+.pick-choice-title { margin: 0; font-size: var(--text-xl); font-weight: 750; line-height: 1.3;
+                     height: calc(var(--text-xl) * 1.3); color: var(--text);
+                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-choice.is-empty .pick-choice-title { color: var(--text-dim); }
+.pick-choice-desc { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--text-dim);
+                    height: calc(var(--text-sm) * 1.5 * 2); overflow: hidden;
+                    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* A phone: the mode name at 27px pushed the language segment onto a line of
    its own with a word or two beside it. */
 @media (max-width: 480px) {
@@ -932,11 +954,31 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    blank text, so it is the loaded card's height. */
 .theme-card.skeleton { pointer-events: none; }   /* no hover tint, no pointer */
 
+/* Four cards a row beside the panel; three once the window narrows. */
+.pick-body .theme-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
+  .pick-body .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* The phone's page: one column, the panel's parts in their old order under
+   the cards. The choice is the card already raised in the grid above, so the
+   panel naming it goes. */
+@media (max-width: 900px) {
+  #pick { max-width: 640px; }
+  .pick-body { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); }
+  .pick-side { position: static; --question-lines: 1; }
+  .pick-choice { display: none; }
+  .pick-body .theme-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+
 /* 1분 말하기's questions (#pick-questions). The words line and 다시 시도 share
    one row that is always there (held by .is-invisible, R5); the list keeps a
    floor of three one-line cards, so #pick-own and 시작 under it stay put while
    the questions are made, land, or fail. Every line has a fixed line-height so
-   that floor is the loaded cards' own height. */
+   that floor is the loaded cards' own height. --question-lines is how many
+   lines a question takes at the list's width: one in the phone's column, two
+   in the narrow panel beside the themes (.pick-side), where a question like
+   "Have you ever ordered something you've never tried before?" wraps -- the
+   placeholders' question line is that tall too, so they are the cards' size. */
 #pick-questions { display: flex; flex-direction: column; gap: var(--space-2); }
 .question-head { display: flex; align-items: center; gap: var(--space-3);
                  min-height: calc(var(--text-sm) * 1.55 + var(--space-1) * 2); }
@@ -945,7 +987,8 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .question-list {
   display: flex; flex-direction: column; gap: var(--space-2);
   min-height: calc(3 * (var(--space-3) * 2 + var(--space-1) * 2
-                        + var(--text-base) * 1.5 + var(--text-sm) * 1.45 + var(--text-xs) * 1.45)
+                        + var(--text-base) * 1.5 * var(--question-lines, 1)
+                        + var(--text-sm) * 1.45 + var(--text-xs) * 1.45)
                    + 2 * var(--space-2));
 }
 /* A theme card's tile: sunken, raised when chosen (.on), tinted on hover. */
@@ -958,6 +1001,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .question-card:hover:not(:disabled):not(.on) { background: var(--accent-soft); }
 .question-card.on { background: var(--surface); box-shadow: var(--shadow); }
 .question-card.skeleton { pointer-events: none; }
+.question-card.skeleton .q { min-height: calc(var(--text-base) * 1.5 * var(--question-lines, 1)); }
 /* The learner's own question: #wish's field, since it stands where #wish does. */
 #pick-own {
   font-size: var(--text-lg); padding: var(--space-3) var(--space-4);
