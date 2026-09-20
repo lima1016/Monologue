@@ -31,16 +31,30 @@ def test_the_system_turn_is_written_in_korean():
 
 def test_each_wrong_sentence_is_numbered_with_its_kinds_to_choose_from():
     text = _text()
-    assert "Last weekend I go to Busan." in text
+    # 번호와 문장이 같은 줄에서 짝지어져야 한다 -- 다음 태스크가 모델이 낸
+    # kinds 배열을 stats["sentences"] 에 자리로 대응시키므로, 번호가 어긋나면
+    # 엉뚱한 문장에 엉뚱한 설명이 붙어도 아무것도 터지지 않는다.
+    assert "[1] 학생: Last weekend I go to Busan." in text
     assert "Last weekend, I went to Busan." in text
     # 갈래는 카탈로그에서 오고, 번호가 붙어 있어야 모델이 숫자로 답할 수 있다.
     assert "1) 지난 일을 현재형으로 말함" in text
+    assert "[2] 학생: I felt very relax." in text
 
 
 def test_the_right_sentences_are_numbered_too_so_good_can_be_picked_by_number():
     text = _text()
-    assert "The weather was really good." in text
-    assert "We ate a lot of seafood." in text
+    # good 의 no 는 이 번호를 그대로 가리킨다 -- 어긋나면 학생이 하지 않은
+    # 문장을 칭찬하게 된다.
+    assert "[1] The weather was really good." in text
+    assert "[2] We ate a lot of seafood." in text
+
+
+def test_the_wrong_and_good_blocks_number_independently_from_one():
+    # 하나의 카운터를 두 블록에 나눠 쓰면 good 쪽 번호가 밀린다 -- 이 기획에서
+    # 조용히 잘못된 번호를 참조하게 되는 자리라 따로 못박는다.
+    text = _text()
+    assert "[1] 학생: Last weekend I go to Busan." in text
+    assert "[1] The weather was really good." in text
 
 
 def test_the_stored_explanation_is_not_re_asked_for():
