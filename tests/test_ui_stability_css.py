@@ -297,8 +297,12 @@ def test_the_shadowing_card_holds_its_height_and_never_transforms():
     """Shadowing's line card changes stage in place: every row that changes
     holds a floor (the text two lines -- for Japanese at a line-height its ruby
     fits inside, plus the pronunciation line -- and the said block its rows),
-    both button rows on one two-column grid (so both are two buttons tall),
-    and no transform -- the dock under it must not move."""
+    both button rows on one grid of a fixed number of columns (so the listen
+    row and the reveal row are the same height and their buttons the same
+    width), and no transform -- the dock under it must not move.
+
+    The desktop pass gave the card a second, wider rule, so the columns are
+    checked on every rule that sets them, not only on the first one."""
     css = _all_css()
     card = _rule_body(css, ".shadow-card {")
     assert "transform" not in card
@@ -306,8 +310,16 @@ def test_the_shadowing_card_holds_its_height_and_never_transforms():
     ja = _rule_body(css, '.shadow-text[data-lang="ja"] {')
     assert "line-height: 2.1" in ja
     assert "min-height: calc(2 * 2.1em" in ja
-    actions = _rule_body(css, ".shadow-actions {")
-    assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in actions
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in _rule_body(css, ".shadow-actions {")
+    # A fixed count of columns, never auto-flow over however many buttons the
+    # stage has: that would be three columns to listen and four after the
+    # reveal, and every button would change width at the reveal.
+    laying_out = [b for b in re.findall(r"\.shadow-actions\s*\{([^}]*)\}", css)
+                  if "grid-template-columns" in b or "grid-auto-flow" in b or "grid-auto-columns" in b]
+    assert len(laying_out) >= 2, "the phone rule and the wide one"
+    for body in laying_out:
+        assert re.search(r"grid-template-columns:\s*repeat\((?:2|4), minmax\(0, 1fr\)\)", body), body
+        assert "grid-auto-flow" not in body, body
     assert "min-height:" in _rule_body(css, ".shadow-said {")
 
 

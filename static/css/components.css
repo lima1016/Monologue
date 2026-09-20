@@ -443,7 +443,12 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .report-wait-title { font-size: var(--text-lg); font-weight: 650; color: var(--text); margin: var(--space-2) 0 var(--space-1); }
 .report-wait-card .hint { margin: 0; }
 
+/* The panel is --session-side-w once there is room for it, but it narrows
+   towards --panel-w as the window comes down to the fold. Pinned at 360px it
+   made widening the window across 900px shrink the conversation column by
+   67px -- the fold below hands over to a 300px panel in a 900px cap. */
 #session {
+  --session-side: clamp(var(--panel-w), 30vw, var(--session-side-w));
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 140px);
@@ -453,7 +458,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 
 .session-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--session-side-w);
+  grid-template-columns: minmax(0, 1fr) var(--session-side);
   gap: var(--space-6);
   align-items: start;
   flex: 1;
@@ -505,7 +510,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
   padding: var(--space-3) 0 var(--space-4);
   margin-top: var(--space-4);
   /* Under the conversation column only: the panel beside it runs on down. */
-  margin-right: calc(var(--session-side-w) + var(--space-6));
+  margin-right: calc(var(--session-side) + var(--space-6));
   text-align: center;
 }
 #session:has(#side-panel[hidden]) #mic-dock { margin-right: 0; }
@@ -609,25 +614,30 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
                     border-radius: var(--radius-pill); background: var(--surface-sunken);
                     color: var(--text-dim); }
 /* Two equal columns for both rows of buttons: the listen row (three) and the
-   reveal row (four) are then both two buttons tall at any width, so swapping
-   one for the other never moves the dock -- a wrapping flex row of
-   .btn-stable widths would be one line for three buttons and two for four.
-   The column, not .btn-stable's min-width, holds 다음 줄 → / 끝! 리포트 보기
-   to one width. */
+   reveal row (four) are then both two buttons tall, so swapping one for the
+   other never moves the dock -- a wrapping flex row of .btn-stable widths
+   would be one line for three buttons and two for four. The column, not
+   .btn-stable's min-width, holds 다음 줄 → / 끝! 리포트 보기 to one width.
+   Above 1200px the card is wide enough for one row of four; that rule is
+   below, and it keeps the same invariant -- both rows one button tall. */
 .shadow-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .shadow-actions .btn-stable { min-width: 0; }
 /* Wide (the card beside the script panel, 시안 static/mock/shadowing.html):
-   each row is one row of equal columns -- three to listen, four after the
-   reveal -- so both rows are one button tall. Under 1100px the column is too
-   narrow for 끝! 리포트 보기 in a quarter, and a wrapped label would make the
-   reveal row taller than the listen row; there, the two-by-two grid again,
-   and the line back at --text-xl so a long one keeps to two lines. */
-.session-grid .shadow-actions { grid-template-columns: none; grid-auto-flow: column;
-                                grid-auto-columns: minmax(0, 1fr); }
-@media (max-width: 1100px) {
+   four equal columns for both rows -- the listen row fills three of them and
+   leaves the fourth empty. Four columns, not auto-flow over however many
+   buttons there are: with three columns to listen and four after the reveal
+   every button would change width under the pointer at every reveal, which is
+   the same jump in another guise. Both rows stay one button tall.
+   Under 1200px a quarter is too narrow for 끝! 리포트 보기, and a wrapped
+   label would make the reveal row taller than the listen row -- and it wraps
+   only on the last line of the script, so the dock would drop once, at the
+   end. There, the two-by-two grid again, and the line back at --text-xl so a
+   long one keeps to two lines. */
+.session-grid .shadow-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1200px) {
   .shadow-card { padding: var(--space-4); }
   .shadow-text { font-size: var(--text-xl); }
-  .session-grid .shadow-actions { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .session-grid .shadow-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .side-panel .shadow-hidden { color: var(--text-faint); letter-spacing: .15em; }
 
@@ -665,11 +675,22 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
               padding: var(--space-4); border-radius: var(--radius-sm);
               background: var(--surface-sunken); }
 .timed-body { grid-column: 1; grid-row: 1; min-width: 0; }
+/* Grading and the result take the whole card -- the 시안's .tm-grid.res has no
+   question column, only .tm-grid.rec does. Keeping the question beside them
+   would leave the result's second column (W - 430, split 1.25fr/1fr) under the
+   331px that two .btn-stable need side by side on any window below ~1240px:
+   both 원어민이라면's row and 내 녹음 · 같은 주제로 다시 1분 · 끝내기 would wrap
+   the moment grading started, growing the card past the floor below -- the one
+   jump this screen exists to prevent. By then the question has done its work;
+   the sentences are the answer to it. */
+.timed-card:has(> .timed-body > #timed-review:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+.timed-card:has(> .timed-body > #timed-review:not([hidden])) .timed-head { display: none; }
 .timed-topic { font-size: var(--text-xl); font-weight: 600; line-height: 1.45; }
-/* 22rem on a wide screen: the result's first frame -- the status line over an
-   empty list beside 원어민이라면 and the buttons, all holding their room -- is
-   337px there, and a floor under it would make grading start a step taller
-   than the stages before it. The phone keeps its 18rem (900px block). */
+/* 22rem on a wide screen: the tallest first frame of any stage -- the result's
+   status line over an empty list beside 원어민이라면 and the buttons, all
+   holding their room -- fits under it, and a floor under that would make
+   grading start a step taller than the stages before it. The phone keeps its
+   18rem (900px block). */
 .timed-slot { min-height: 22rem; display: grid; align-content: center; justify-items: center;
               gap: var(--space-4); text-align: center; }
 .timed-slot.timed-enter { animation: timed-fade var(--dur-fast) ease-out; }
