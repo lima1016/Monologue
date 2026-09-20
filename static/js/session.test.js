@@ -6,6 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import './dom-shim.js';
 import { $, state } from './api.js';
 import * as router from './router.js';
@@ -1402,6 +1403,18 @@ test('startHealthPoll re-polls every 30s so a recovered/failed service updates w
  * firing that second request -- the tests that care about it stub fetch and
  * drive it explicitly further down; the rest just exercise fillReportNotes/
  * reportNotesFailed directly, the way the module exports them for this. */
+/* dom-shim never applies CSS -- getAttribute('style')/className checks (the
+ * test just below) can only ever prove nothing SETS a strike-through, never
+ * that the stylesheet doesn't draw one. growth.test.js/timed.test.js already
+ * read components.css as text for exactly this reason; ruleBody does the
+ * same for .fix-row .said (coordinator review I5). */
+const css = readFileSync(new URL('../css/components.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+function ruleBody(selector) {
+  const start = css.indexOf(`${selector} {`);
+  assert.ok(start >= 0, `${selector} has a rule`);
+  return css.slice(start, css.indexOf('}', start));
+}
+
 const REPORT = {
   stats: {
     turns: 4, wrong: 1, ungraded: 0, minutes: 6,
@@ -1446,6 +1459,11 @@ test('the learner’s own words are never struck through', () => {
   const said = findByClass(row, 'said');
   assert.ok(!/line-through/.test(said.getAttribute('style') || ''));
   assert.ok(!said.className.includes('strike'));
+  // Coordinator review I5: the two checks above can never fail -- nothing in
+  // this file ever sets an inline style or a "strike" class, so they prove
+  // nothing about the actual (CSS-driven) strike-through this commit's
+  // headline behaviour is about. Read the real rule as text instead.
+  assert.doesNotMatch(ruleBody('.fix-row .said'), /line-through/);
 });
 
 test('a sentence with no stored explanation draws no empty rows', () => {
@@ -1465,23 +1483,176 @@ test('the rule slot holds its place before the notes land, and does not move aft
   assert.ok(slot, '규칙 자리는 처음부터 있다');
   assert.ok(slot.className.includes('skeleton'));
   const lines = findAllByClass(slot, 'skeleton-line').length;
-  assert.equal(lines, 3, '규칙 1줄 + 예문 2줄');
+  assert.equal(lines, 5, '이름 1줄 + 규칙 2줄 + 예문 2 × 1줄 (coordinator review C1)');
   session.fillReportNotes(NOTES);
   assert.ok(!slot.className.includes('skeleton'));
   assert.ok(text(slot).includes('지난 일은 동사를 과거형으로'));
   assert.ok(text(slot).includes('I ate lunch at noon.'));
 });
 
-test('the summary, what went well and what is next arrive with the notes', () => {
+/* Coordinator review C1: dom-shim cannot measure real heights, so the only
+ * thing a test here can pin down is that the CSS actually enforces the same
+ * budget on both states -- a skeleton line count matching the filled block
+ * count (already asserted above) is necessary but not sufficient if the
+ * clamp rules themselves are missing or wrong. */
+test('the rule slot clamps its filled content to the same line budget the skeleton reserves', () => {
+  const name = ruleBody('.fix-rule .rule-name, .fix-rule .rule-ex');
+  assert.match(name, /white-space:\s*nowrap/, '이름/예문은 한 줄 -- 넘치면 줄임표');
+  const rule = ruleBody('.fix-rule .rule-text');
+  assert.match(rule, /-webkit-line-clamp:\s*2/, '규칙은 두 줄');
+  const container = ruleBody('.fix-rule');
+  assert.match(container, /--rule-line-h/, '예약된 높이와 잘림 높이가 같은 커스텀 프로퍼티를 쓴다');
+});
+
+test('the reserved cards sit in a fixed order: 총평, the sentence card, then 되풀이된 것/잘한 것/다음엔', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  const order = Array.from($('report-body').children).map((c) => c.className);
+  assert.deepEqual(order, [
+    'report-card report-summary',
+    'report-card', // 다시 말해볼 문장
+    'report-card report-repeated',
+    'report-card report-good',
+    'report-card report-next',
+  ]);
+});
+
+test('with no sentence card, 되풀이된 것 still sits right after 총평', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, stats: { ...REPORT.stats, sentences: [], wrong: 0 } });
+  const order = Array.from($('report-body').children).map((c) => c.className);
+  assert.deepEqual(order, [
+    'report-card report-summary',
+    'report-card report-repeated',
+    'report-card report-good',
+    'report-card report-next',
+  ]);
+});
+
+/* Coordinator review I3: s.wrong counts every ok===0 turn, but a sentence
+ * needs a non-empty `fixed` to earn a row -- restores the pre-Task-6
+ * fallback line, deleted silently along with reportCard. */
+test('a wrong turn with no sentence detailed enough to show still says so', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, stats: { ...REPORT.stats, sentences: [], wrong: 2 } });
+  const body = $('report-body');
+  const bodyText = text(body);
+  assert.ok(bodyText.includes('고칠 곳이 있었지만 자세한 내용을 만들지 못했습니다.'));
+  // Sits where the sentence card would have, between 총평 and 되풀이된 것.
+  const order = Array.from(body.children).map((c) => c.className);
+  assert.equal(order[0], 'report-card report-summary');
+  assert.equal(order[1], 'report-card');
+  assert.equal(order[2], 'report-card report-repeated');
+});
+
+/* Coordinator review I4: a script session's turns are all ok=NULL, so
+ * sentences/good/wrong are all empty/zero -- every reserved card removes
+ * itself and there was never a sentence card either, leaving zero children
+ * and no explanation for why. */
+test('a session with nothing at all to show leaves a line saying so, not an empty body', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, stats: { ...REPORT.stats, sentences: [], good: [], wrong: 0 } });
+  session.fillReportNotes({ summary: '', next: '', good: [], kinds: [], repeated: [] });
+  const body = $('report-body');
+  assert.equal(body.children.length, 1);
+  assert.ok(text(body).includes('이 세션은 따로 남길 내용이 없어요.'));
+});
+
+/* Coordinator review I1: app/api.py's GET .../report/notes already falls
+ * data.summary/data.next_focus back to a legacy stored report so an old,
+ * pre-Task-5 session still renders something even before/without real notes. */
+test('a stored summary/next fills in when the notes themselves have none', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, summary: '예전 요약입니다.', next_focus: '예전 다음 계획입니다.' });
+  session.fillReportNotes({ ...NOTES, summary: '', next: '' });
+  const body = $('report-body');
+  assert.ok(text(findByClass(body, 'report-summary')).includes('예전 요약입니다.'));
+  assert.ok(text(findByClass(body, 'report-next')).includes('예전 다음 계획입니다.'));
+});
+
+test('a stored summary is shown, not hidden behind 설명을 붙이지 못했어요, when the notes fetch fails', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, summary: '예전 요약입니다.' });
+  session.reportNotesFailed();
+  const body = text($('report-body'));
+  assert.ok(body.includes('예전 요약입니다.'));
+  assert.ok(!body.includes('설명을 붙이지 못했어요'));
+  assert.ok(findByClass($('report-body'), 'report-notes-retry'), '규칙/되풀이된 것 등은 여전히 못 받았으니 다시 시도는 그대로 있다');
+});
+
+/* Coordinator review I7: no fixture ever carried data.notes -- the branch
+ * that skips the second request entirely was untested. */
+test('a report that already carries its notes renders them without asking again', async () => {
+  resetDom();
+  const requestedUrls = [];
+  stubFetch(async (url) => { requestedUrls.push(url); return jsonResponse({ top_tags: [] }); });
+  session.renderReport({ ...REPORT, notes_pending: true, notes: NOTES });
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(!requestedUrls.includes('/api/sessions/42/report/notes'));
+  assert.ok(text(findByClass($('report-body'), 'report-summary')).includes('이야기를 잘 이어 갔어요.'));
+});
+
+/* Coordinator review I2: loadReportNotes's own finally only hid the status
+ * line `if (token === notesToken)` -- a late answer for a report the learner
+ * had already left (a shadow/timed report opens without ever touching the
+ * line at all) could leave "설명을 붙이는 중이에요" stuck forever. Moved to
+ * the top of renderReport, unconditionally, before any branch. */
+test('opening a new report hides any stale "설명을 붙이는 중" line left by the one before it', () => {
+  resetDom();
+  stubFetch(() => new Promise(() => {})); // report A's notes fetch never resolves in this test
+  session.renderReport({ ...REPORT, notes_pending: true });
+  assert.equal($('report-notes-status').classList.contains('is-invisible'), false, 'A는 안내를 보여준다');
+  // Report B opens (a shadow report, which never touches this line itself)
+  // while A's request is still hanging.
+  session.renderReport({ kind: 'shadow', stats: { turns: 1, minutes: 1 },
+    shadow: { lines: 1, done: 1, matched: 1, peeked: 0, hard: [] } });
+  assert.equal($('report-notes-status').classList.contains('is-invisible'), true,
+    'B로 넘어오면 A의 안내가 즉시 사라져야 한다');
+});
+
+/* Coordinator review I8: kinds was only ever tested with one sentence, so
+ * positional alignment with stats.sentences (the contract's "same length and
+ * order") was unprovable. Two sentences, kinds: [null, {...}] -- covers a
+ * mixed-null state at the same time. */
+test('kinds line up with sentences by position -- a null kind empties only that slot', () => {
+  resetDom();
+  const secondSentence = {
+    said: 'He go home.', fixed: 'He goes home.', tag: '수일치',
+    correction: '3인칭 단수에는 s를 붙여요.', suggestion: '',
+  };
+  session.renderReport({ ...REPORT, stats: { ...REPORT.stats,
+    sentences: [REPORT.stats.sentences[0], secondSentence] } });
+  session.fillReportNotes({ ...NOTES, kinds: [null, {
+    name: '3인칭 단수 s 빠짐', rule: '3인칭 단수 현재형에는 동사에 s를 붙입니다.',
+    examples: ['He goes home.', 'She works here.'],
+  }] });
+  const rows = findAllByClass($('report-body'), 'fix-row');
+  assert.equal(rows.length, 2);
+  const rule0 = findByClass(rows[0], 'fix-rule');
+  assert.equal(text(rule0), '', '첫 문장은 kind가 null이라 빈 채로 남는다');
+  assert.ok(!rule0.className.includes('skeleton'));
+  const rule1 = findByClass(rows[1], 'fix-rule');
+  assert.ok(text(rule1).includes('3인칭 단수 현재형에는 동사에 s를 붙입니다.'));
+  assert.ok(text(rule1).includes('She works here.'));
+});
+
+test('the summary, what went well and what is next arrive with the notes, each in its own card', () => {
   resetDom();
   session.renderReport(REPORT);
   session.fillReportNotes(NOTES);
-  const body = text($('report-body'));
-  assert.ok(body.includes('이야기를 잘 이어 갔어요.'));
-  assert.ok(body.includes('잘한 것'));
-  assert.ok(body.includes('The weather was really good.'));
-  assert.ok(body.includes('날씨를 자연스럽게 말했어요.'));
-  assert.ok(body.includes('지난 일을 말할 때 과거형을 먼저'));
+  const body = $('report-body');
+  // Coordinator review I9: tied to the specific card each belongs to --
+  // substrings-anywhere-in-body would still pass if 총평 and 다음엔 landed
+  // swapped.
+  const summaryCard = findByClass(body, 'report-summary');
+  assert.ok(text(summaryCard).includes('이야기를 잘 이어 갔어요.'));
+  const goodCard = findByClass(body, 'report-good');
+  assert.ok(text(goodCard).includes('잘한 것'));
+  assert.ok(text(goodCard).includes('The weather was really good.'));
+  assert.ok(text(goodCard).includes('날씨를 자연스럽게 말했어요.'));
+  const nextCard = findByClass(body, 'report-next');
+  assert.ok(text(nextCard).includes('지난 일을 말할 때 과거형을 먼저'));
 });
 
 test('nothing worth praising leaves no empty card', () => {
@@ -1551,7 +1722,10 @@ test('a retry that succeeds renders everything fresh, with nothing left over fro
   resetDom();
   session.renderReport(REPORT); // notes_pending: false -- no auto-fetch racing the manual failure below
   session.reportNotesFailed();
-  stubFetch(async () => jsonResponse(NOTES));
+  // A non-empty repeated here (NOTES itself has none) so the order check
+  // below covers all five cards, not four.
+  stubFetch(async () => jsonResponse({ ...NOTES,
+    repeated: [{ tag: '시제', count: 2, rule: '지난 일은 동사를 과거형으로.' }] }));
   const retryBtn = findByClass($('report-body'), 'report-notes-retry');
   retryBtn.listeners.click[0]();
   await new Promise((r) => setTimeout(r, 0));
@@ -1568,6 +1742,16 @@ test('a retry that succeeds renders everything fresh, with nothing left over fro
   assert.ok(bodyText.includes('지난 일을 말할 때 과거형을 먼저'), '다음엔');
   const rule = findByClass(body, 'fix-rule');
   assert.ok(text(rule).includes('지난 일은 동사를 과거형으로'), '규칙 자리도 다시 채워진다');
+  // Coordinator review I6: the retry's mountNotesCards() rebuild is the
+  // riskiest new logic (.after() chains) -- pin the actual sequence down, not
+  // just that the substrings exist somewhere.
+  assert.deepEqual(Array.from(body.children).map((c) => c.className), [
+    'report-card report-summary',
+    'report-card', // 다시 말해볼 문장
+    'report-card report-repeated',
+    'report-card report-good',
+    'report-card report-next',
+  ]);
 });
 
 test('the old 외워둘 표현 card is gone', () => {
@@ -1625,21 +1809,27 @@ test('a shadowing session still shows the full-page wait card while /end is in f
   state.mode = 'script';
   state.shadowing = true;
   state.sessionId = 9;
-  const finish = pendingEnd();
-  $('report-wait').hidden = true;
+  // try/finally (coordinator review MINOR): a failed assertion above used to
+  // skip the reset at the bottom and leak state.shadowing = true into
+  // whatever test ran next -- this guarantees the reset runs either way.
+  try {
+    const finish = pendingEnd();
+    $('report-wait').hidden = true;
 
-  const ending = endSession();
-  assert.equal($('report-wait').hidden, false, '쉐도잉은 여전히 덮개를 보여준다');
-  assert.equal($('btn-end').textContent, '리포트 만드는 중…');
+    const ending = endSession();
+    assert.equal($('report-wait').hidden, false, '쉐도잉은 여전히 덮개를 보여준다');
+    assert.equal($('btn-end').textContent, '리포트 만드는 중…');
 
-  finish(jsonResponse({
-    kind: 'shadow', stats: { turns: 1, minutes: 1 },
-    shadow: { lines: 1, done: 1, matched: 1, peeked: 0, hard: [] },
-  }));
-  await ending;
-  assert.equal($('report-wait').hidden, true);
-  assert.equal($('btn-end').textContent, '세션 끝내기');
-  state.shadowing = false; // 뒤에 오는 테스트가 이 값을 물려받지 않게 한다
+    finish(jsonResponse({
+      kind: 'shadow', stats: { turns: 1, minutes: 1 },
+      shadow: { lines: 1, done: 1, matched: 1, peeked: 0, hard: [] },
+    }));
+    await ending;
+    assert.equal($('report-wait').hidden, true);
+    assert.equal($('btn-end').textContent, '세션 끝내기');
+  } finally {
+    state.shadowing = false; // 뒤에 오는 테스트가 이 값을 물려받지 않게 한다
+  }
 });
 
 test('a conversation session never shows the full-page wait card -- /end returns with no model call', async () => {

@@ -1058,6 +1058,16 @@ let notesSessionId = null;
    -- a later phase needs the history to compute a level over several
    sessions -- this function just does not render it. */
 export function renderReport(data) {
+  // Coordinator review I2/MINOR: whatever report was open before this one --
+  // any kind, including shadow/timed, which never touch this line themselves
+  // -- its own .../report/notes request (if any) is stale the instant a new
+  // report opens. Hiding the status line and bumping the token here, before
+  // any branch, is what stops "설명을 붙이는 중이에요" from sticking on
+  // screen forever when report A (still pending) is left for report B, and
+  // stops A's late answer from mutating nodes report B has since replaced.
+  setShown($('report-notes-status'), false);
+  notesToken += 1;
+  notesSlots = null;
   // Keyed on the payload's own kind, not state.mode/state.shadowing: a report
   // reopened from my page belongs to no current session, so those flags say
   // nothing about it (and endSession clears state.shadowing before this runs).
@@ -1106,25 +1116,46 @@ export function renderReport(data) {
   body.append(summaryCard);
   const hasSentenceCard = Boolean(s.sentences && s.sentences.length);
   let ruleSlots = [];
-  let sentenceCardEl = null;
+  // The card sitting between 총평 and 되풀이된 것 -- normally 다시 말해볼
+  // 문장, but a session can have wrong turns none of which earned a sentence
+  // row (I3 below); either way mountNotesCards just needs to know what to
+  // anchor 되풀이된 것 after, or that there is nothing and 총평 is it.
+  let midCardEl = null;
   if (hasSentenceCard) {
     const built = sentenceCard(s.sentences);
     body.append(built.el);
     ruleSlots = built.rules;
-    sentenceCardEl = built.el;
+    midCardEl = built.el;
+  } else if (s.wrong > 0) {
+    // Coordinator review I3: s.wrong counts every ok===0 turn, but a sentence
+    // needs a non-empty `fixed` to earn a row in 다시 말해볼 문장 -- a wrong
+    // count with no sentence card would otherwise claim mistakes that
+    // nothing on screen explains (restores the pre-Task-6 fallback line,
+    // adapted to the card layout instead of reportCard, which is gone).
+    midCardEl = wrongFallbackCard();
+    body.append(midCardEl);
   }
-  // mountNotesCards is the one place 되풀이된 것/잘한 것/다음엔 이것을 get built
-  // and placed -- a failed .../report/notes tears these three down (below,
-  // reportNotesFailed) since there is nothing left for them to show, and a
-  // retry calls this same function again to put them back. Using the same
-  // function for "first draw" and "after a retry" means the two can't drift
-  // into looking different.
-  const { repeated: repeatedCard, good: goodCard, next: nextCard } = mountNotesCards(summaryCard, sentenceCardEl);
+  // C2 (coordinator review): 이번에 되풀이된 것 mounts wherever midCardEl
+  // (or, absent one, 총평) currently sits -- always AFTER it, never before,
+  // so a card that can vanish (the common case: it needs a tag occurring
+  // twice) never sits above something the learner is actually reading.
+  // mountNotesCards is the one place 되풀이된 것/잘한 것/다음엔 이것을 get
+  // built and placed -- a failed .../report/notes tears these three down
+  // (below, reportNotesFailed) since there is nothing left for them to show,
+  // and a retry calls this same function again to put them back. Using the
+  // same function for "first draw" and "after a retry" means the two can't
+  // drift into looking different.
+  const { repeated: repeatedCard, good: goodCard, next: nextCard } = mountNotesCards(summaryCard, midCardEl);
   notesSlots = {
     summary: summaryCard, repeated: repeatedCard, good: goodCard, next: nextCard,
-    rules: ruleSlots, sentenceCardEl,
+    rules: ruleSlots, midCardEl,
+    // Coordinator review I1: app/api.py's GET .../report/notes already falls
+    // `data.summary`/`data.next_focus` back to a legacy stored report when
+    // `notes` doesn't exist yet -- an old, pre-Task-5 session's summary lives
+    // here even though `notes` itself is null. Used both when the real notes
+    // land empty and when the request fails outright (reportNotesFailed).
+    fallbackSummary: data.summary || '', fallbackNext: data.next_focus || '',
   };
-  notesToken += 1;
   // 지금 연 리포트가 어느 세션의 것인지: data.session_id로만 안다.
   // state.sessionId는 "지금 진행 중인 세션"이라 마이페이지에서 다시 연 리포트에는
   // 아무 의미가 없다 -- state.mode를 안 쓰는 것과 같은 이유(위 주석 참고).
@@ -1282,9 +1313,10 @@ function timedRoundRow(round, first, language) {
   return p;
 }
 
-/* 1회차 문장 목록: 내 말(never struck through -- not .fix-row .said, which is
-   a correction's wrong half) / 고친 문장 / 설명. A filler line ("Um.") has
-   nothing to judge -- it shows plainly, just what was said, no verdict. */
+/* 1회차 문장 목록: 내 말(never struck through -- not .fix-row .said, the
+   conversation report's card uses that class for the sentence before the
+   fix) / 고친 문장 / 설명. A filler line ("Um.") has nothing to judge -- it
+   shows plainly, just what was said, no verdict. */
 function timedSentencesCard(sentences) {
   const card = document.createElement('section');
   card.className = 'report-card';
@@ -1352,8 +1384,8 @@ function shadowHardCard(hard) {
     const row = document.createElement('div');
     row.className = 'fix-row';
     // Labelled like my page's shadowing review card. Not .said: that class is
-    // a correction's struck-through wrong half, and nothing here was wrong --
-    // it is only what the learner said back.
+    // the conversation report's own sentence-before-the-fix class, and
+    // nothing here was wrong -- it is only what the learner said back.
     const said = document.createElement('p');
     said.className = 'mine';
     said.append(labelled('내 말'), document.createTextNode(' '), plain(h.said));
@@ -1471,10 +1503,12 @@ function ruleSlot() {
 }
 
 // 규칙 자리를 스켈레톤으로 (되)돌린다 -- 처음 만들 때(ruleSlot)와, 실패한 뒤
-// 다시 시도할 때(retryReportNotes) 모두 여기를 거친다.
+// 다시 시도할 때(retryReportNotes) 모두 여기를 거친다. 줄 5개 = 이름 1 +
+// 규칙 2 + 예문 2 × 1(coordinator review C1의 예산) -- fillRuleSlot이 채우는
+// 네 블록과 정확히 같은 줄 수라야 채워질 때 이 자리의 키가 바뀌지 않는다.
 function resetRuleSlot(slot) {
   slot.className = 'fix-rule skeleton';
-  slot.replaceChildren(...skeletonLines(3));
+  slot.replaceChildren(...skeletonLines(5));
 }
 
 // 채울 것이 없다 -- kind가 null이거나(그 문장은 모델 답이 못 쓸 모양으로
@@ -1495,7 +1529,13 @@ function skeletonLines(n) {
   const lines = [];
   for (let i = 0; i < n; i++) {
     const line = document.createElement('span');
-    line.className = 'skeleton-line';
+    // 두 클래스 다: skeleton-line은 자리(너비), skeleton은 펄스하는
+    // 배경(coordinator review MINOR) -- 이 배경을 줄마다 따로 주는 것이
+    // 핵심이다. 감싸는 카드(.fix-rule.skeleton/.report-card-skeleton
+    // .skeleton) 자체는 시각적으로 꺼 둔다(components.css) -- 컨테이너가
+    // 배경을 칠하면 줄 사이 빈틈까지 덮어서 막대 여러 개가 아니라 네모
+    // 하나로 보인다.
+    line.className = 'skeleton-line skeleton';
     lines.push(line);
   }
   return lines;
@@ -1512,51 +1552,99 @@ function pendingCard(title, cls, lines) {
   heading.className = 'label';
   heading.textContent = title;
   card.append(heading);
+  card.append(skeletonBlock(lines));
+  return card;
+}
+
+// pendingCard의 스켈레톤 만들기와 (실패 뒤 다시 시도가 총평을 되돌리는)
+// retryReportNotes가 함께 쓴다.
+function skeletonBlock(lines) {
   const skel = document.createElement('div');
   skel.className = 'report-card-skeleton skeleton';
   skel.append(...skeletonLines(lines));
-  card.append(skel);
-  return card;
+  return skel;
 }
 
 /* 되풀이된 것/잘한 것/다음엔 이것을 세 카드를 만들어 자리에 끼운다.
    renderReport가 리포트를 처음 그릴 때, 그리고 실패한 뒤 다시 시도가 이
    셋을 통째로 지웠다가 되살릴 때(retryReportNotes) 모두 이 함수 하나를
-   쓴다 -- 두 경우가 서로 다르게 생길 일이 없다. `.after()`만 쓰는 것은
-   dom-shim에 insertBefore가 없어서다: anchor(총평) 뒤에 되풀이된 것을,
-   그 다음 문장 카드(있다면, 아니면 되풀이된 것) 뒤에 잘한 것을, 그 뒤에
-   다음엔을 끼우면 문장 카드가 있든 없든 순서는 늘 총평 · 되풀이된 것 ·
-   [문장] · 잘한 것 · 다음엔이다. */
-function mountNotesCards(anchor, sentenceCardEl) {
+   쓴다 -- 두 경우가 서로 다르게 생길 일이 없다.
+
+   순서는 총평 · [중간 카드] · 되풀이된 것 · 잘한 것 · 다음엔이다(coordinator
+   review C2). 되풀이된 것은 채울 태그가 하나도 없으면(흔한 경우 -- 2번 이상
+   겹친 태그가 있어야 한다) fillRepeatedCard가 통째로 지운다 -- 학습자가 막
+   읽던 카드(총평, 그리고 있다면 문장 카드) 위에 있었다면, 그 카드가 사라질
+   때마다 읽던 자리가 위로 한 칸 튄다. 사라질 수 있는 것은 전부 중간 카드
+   아래로 내려서, 사라져도 그 위의 읽던 자리는 움직이지 않는다.
+
+   `.after()`만 쓰는 것은 dom-shim에 insertBefore가 없어서다: (중간 카드가
+   있으면 그것, 없으면 anchor=총평) 뒤에 되풀이된 것을, 그 뒤에 잘한 것을,
+   그 뒤에 다음엔을 끼우면 중간 카드가 있든 없든 순서는 항상 같다. */
+function mountNotesCards(anchor, midCardEl) {
   const repeated = pendingCard('이번에 되풀이된 것', 'report-repeated', 2);
   const good = pendingCard('잘한 것', 'report-good', 2);
   const next = pendingCard('다음엔 이것을', 'report-next', 1);
-  anchor.after(repeated);
-  (sentenceCardEl || repeated).after(good);
+  (midCardEl || anchor).after(repeated);
+  repeated.after(good);
   good.after(next);
   return { repeated, good, next };
+}
+
+// Coordinator review I3: s.wrong counts every ok===0 turn, but a sentence
+// needs a non-empty `fixed` to earn a row in 다시 말해볼 문장 -- restores the
+// pre-Task-6 fallback line (deleted with reportCard, and silently, per the
+// review) for a wrong count no card otherwise explains.
+function wrongFallbackCard() {
+  const card = document.createElement('section');
+  card.className = 'report-card';
+  const heading = document.createElement('p');
+  heading.className = 'label';
+  heading.textContent = '부족한 부분';
+  card.append(heading);
+  const p = document.createElement('p');
+  p.textContent = '고칠 곳이 있었지만 자세한 내용을 만들지 못했습니다.';
+  card.append(p);
+  return card;
 }
 
 /* 자리를 채운다(테스트가 직접 부를 수 있게 export). 채울 것이 없는 자리는
    빈 껍데기로 남기지 않고 지운다 -- 라벨만 있고 아래는 아무것도 없는 카드는
    "만들다 만" 것처럼 보인다. loadReportNotes(성공)와 마이페이지에서 다시 연
-   리포트(data.notes가 이미 있는 경우) 둘 다 이 함수 하나로 채운다. */
+   리포트(data.notes가 이미 있는 경우) 둘 다 이 함수 하나로 채운다.
+
+   summary/next는 notes 쪽이 비어 있으면 notesSlots.fallbackSummary/
+   fallbackNext(= data.summary/data.next_focus, app/api.py가 예전 세션의
+   저장된 요약으로 이미 채워 둔 값)로 대신 채운다(coordinator review I1). */
 export function fillReportNotes(notes) {
   if (!notesSlots) return; // 리포트가 이미 닫혔거나 다른 세션의 것으로 바뀌었다
-  fillTextCard(notesSlots.summary, notes.summary);
+  fillTextCard(notesSlots.summary, notes.summary || notesSlots.fallbackSummary, 'report-summary-text');
   fillGoodCard(notesSlots.good, notes.good || []);
   fillRepeatedCard(notesSlots.repeated, notes.repeated || []);
-  fillTextCard(notesSlots.next, notes.next);
+  fillTextCard(notesSlots.next, notes.next || notesSlots.fallbackNext);
   const kinds = notes.kinds || [];
   notesSlots.rules.forEach((slot, i) => fillRuleSlot(slot, kinds[i]));
+  // Coordinator review I4: a script session's turns are all ok=NULL, so
+  // sentences/good are always empty and there is no wrong-fallback either
+  // (script mode never grades, so s.wrong is always 0 too) -- summary/
+  // repeated/next can all come back empty here too (the server's no_content
+  // path), leaving zero children and no explanation for why. Say so instead
+  // of a blank body.
+  const body = $('report-body');
+  if (!body.children.length) {
+    const p = document.createElement('p');
+    p.className = 'report-empty';
+    p.textContent = '이 세션은 따로 남길 내용이 없어요.';
+    body.append(p);
+  }
 }
 
 // 스켈레톤을 지우고 라벨만 남긴 뒤, 텍스트가 있으면 한 줄 붙인다. 없으면
 // (총평/다음엔 이것을이 모델에게서 빈 문자열로 왔다는 뜻) 카드째 지운다.
-function fillTextCard(card, text) {
+function fillTextCard(card, text, cls) {
   card.replaceChildren(card.children[0]);
   if (!text) { card.remove(); return; }
   const p = document.createElement('p');
+  if (cls) p.className = cls;
   p.textContent = text;
   card.append(p);
 }
@@ -1621,7 +1709,9 @@ function fillRuleSlot(slot, kind) {
   rule.className = 'rule-text';
   rule.textContent = kind.rule;
   slot.append(rule);
-  for (const ex of kind.examples || []) {
+  // C1의 5줄 예산(이름 1 + 규칙 2 + 예문 2 × 1)은 예문이 정확히 2개일 때만
+  // 맞는다 -- 모델이 더 보내도 자리는 늘지 않는다(coordinator review C1).
+  for (const ex of (kind.examples || []).slice(0, 2)) {
     const p = document.createElement('p');
     p.className = 'rule-ex';
     p.textContent = ex;
@@ -1636,9 +1726,15 @@ function fillRuleSlot(slot, kind) {
    되풀이된 것/잘한 것/다음엔은 채울 것도, 채워질 전망도 없으니 통째로
    지우고, 문장마다의 규칙 자리도 스켈레톤을 벗겨 비워 둔다. 문장 카드
    자체(내 말/고친 문장/왜/이렇게도)는 대화 중에 이미 저장된 것이라 손대지
-   않는다 -- 이 화면이 모델이 죽어서 잃는 것은 규칙과 총평/되풀이된 것/잘한
-   것/다음엔뿐, 리포트 전체가 아니다. 실패는 총평 한 자리에만 적고 다시
-   시도 버튼을 둔다. */
+   않는다 -- 이 화면이 모델이 죽어서 잃는 것은 규칙과 되풀이된 것/잘한
+   것/다음엔뿐, 리포트 전체가 아니다.
+
+   총평 자리에는 실패를 적되, notesSlots.fallbackSummary(예전 세션의 저장된
+   요약)가 있으면 그것부터 보여준다(coordinator review I1) -- 요청이
+   실패했다고 이미 있는 좋은 요약을 "설명을 붙이지 못했어요" 뒤에 숨길
+   이유가 없다. 둘 다 없을 때만 실패 문구가 뜬다. 다시 시도 버튼은 항상
+   둔다: 요약이 보이고 있어도, 규칙과 되풀이된 것/잘한 것/다음엔은 여전히
+   못 받은 채다. */
 export function reportNotesFailed() {
   if (!notesSlots) return;
   setShown($('report-notes-status'), false);
@@ -1648,15 +1744,23 @@ export function reportNotesFailed() {
   for (const slot of notesSlots.rules) emptyRuleSlot(slot);
   const card = notesSlots.summary;
   card.replaceChildren(card.children[0]);
-  const msg = document.createElement('p');
-  msg.className = 'report-notes-fail';
-  msg.textContent = '설명을 붙이지 못했어요';
+  if (notesSlots.fallbackSummary) {
+    const p = document.createElement('p');
+    p.className = 'report-summary-text';
+    p.textContent = notesSlots.fallbackSummary;
+    card.append(p);
+  } else {
+    const msg = document.createElement('p');
+    msg.className = 'report-notes-fail';
+    msg.textContent = '설명을 붙이지 못했어요';
+    card.append(msg);
+  }
   const retry = document.createElement('button');
   retry.type = 'button';
   retry.className = 'report-notes-retry';
   retry.textContent = '다시 시도';
   retry.addEventListener('click', retryReportNotes);
-  card.append(msg, retry);
+  card.append(retry);
 }
 
 /* 다시 시도: 총평을 다시 스켈레톤으로 되돌리고(실패 문구·버튼을 지운다),
@@ -1669,11 +1773,8 @@ function retryReportNotes() {
   if (!notesSlots) return;
   const card = notesSlots.summary;
   card.replaceChildren(card.children[0]);
-  const skel = document.createElement('div');
-  skel.className = 'report-card-skeleton skeleton';
-  skel.append(...skeletonLines(3));
-  card.append(skel);
-  const mounted = mountNotesCards(card, notesSlots.sentenceCardEl);
+  card.append(skeletonBlock(3));
+  const mounted = mountNotesCards(card, notesSlots.midCardEl);
   notesSlots.repeated = mounted.repeated;
   notesSlots.good = mounted.good;
   notesSlots.next = mounted.next;
