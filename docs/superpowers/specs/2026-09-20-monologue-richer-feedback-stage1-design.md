@@ -287,7 +287,7 @@ GET  /api/sessions/{id}/report/notes   3~5초
 
 새 테스트는 일부러 부숴서 자기 단언으로 빨갛게 되는지 확인한다.
 
-기준선(Ollama 꺼짐): pytest 1144 passed, node 594 passed.
+기준선(`-m "not engine"`, 실측): pytest 1135 passed (34 deselected), node 594 passed.
 
 ---
 

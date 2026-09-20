@@ -22,7 +22,8 @@
 - 테스트 명령:
   - `PYTHONIOENCODING=utf-8 PYTHONUTF8=1 C:/git/Monologue/venv/Scripts/python.exe -m pytest -m "not engine" -q -p no:cacheprovider`
   - `node --test --test-force-exit static/js/*.test.js`
-- 기준선(Ollama 꺼짐): **pytest 1144 passed**, **node 594 passed**.
+- 기준선(`-m "not engine"`, 실측): **pytest 1135 passed** (34 deselected), **node 594 passed**.
+  계획 초안에 적혔던 1144 는 engine 테스트까지 함께 돈 `pytest -q` 의 숫자였다.
 - 커밋 메시지: `feat: …`/`fix: …`/`docs: …` 소문자 영어 한 줄, 끝에 `Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>`.
 - 새 테스트는 일부러 부숴서 **자기 단언으로** 빨갛게 되는지 확인한다.
 
@@ -82,7 +83,7 @@ LATIN = re.compile(r"[A-Za-z]")
 
 
 def _tags(language):
-    return [t for t in prompts.TAGS[language] if t != "없음"]
+    return [t for t in prompts.FEEDBACK_TAGS[language] if t != "없음"]
 
 
 def test_every_tag_has_kinds():
@@ -630,7 +631,7 @@ Expected: PASS. 다른 테스트가 `sentences`의 정확한 모양을 단언해
 - [ ] **Step 5: 전체 스위트**
 
 Run: `... -m pytest -m "not engine" -q -p no:cacheprovider`
-Expected: 1144 + 새 테스트 수만큼 passed
+Expected: 1135 + 새 테스트 수만큼 passed
 
 - [ ] **Step 6: 커밋**
 
