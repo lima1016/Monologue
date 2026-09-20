@@ -9,18 +9,23 @@ import json
 from pathlib import Path
 
 _PATH = Path(__file__).resolve().parent.parent / "data" / "feedback_notes.json"
-_NOTES = json.loads(_PATH.read_text(encoding="utf-8"))
-_EMPTY: list = []
+_RAW = json.loads(_PATH.read_text(encoding="utf-8"))
+_NOTES = {
+    language: {tag: tuple(kinds_) for tag, kinds_ in tags.items()}
+    for language, tags in _RAW.items()
+}
+_EMPTY: tuple = ()
 
 
-def kinds(language, tag) -> list:
-    """`tag` 가 틀어지는 갈래들. 없는 언어·태그·`없음` 이면 빈 목록.
+def kinds(language, tag) -> tuple:
+    """`tag` 가 틀어지는 갈래들. 없는 언어·태그·`없음` 이면 빈 튜플.
 
-    반환한 목록은 읽기 전용으로 다룬다 -- 파일을 한 번만 읽고 그대로 돌려준다."""
+    파일을 한 번만 읽어 튜플로 굳혀 두므로, 반환한 값은 고칠 수 없다 -- 빈
+    답도 process 전체가 공유하는 같은 `()` 라 다른 호출에 새어나가지 않는다."""
     return _NOTES.get(language, {}).get(tag) or _EMPTY
 
 
-def kind(language, tag, number):
+def kind(language, tag, number) -> dict | None:
     """1-기반 번호로 갈래 하나. 범위 밖이거나 정수가 아니면 None.
 
     모델이 고르는 값이라 무엇이든 올 수 있다고 보고 거른다."""
