@@ -637,21 +637,36 @@ def session_stats(session_id) -> dict:
     counted as neither right nor wrong, but separately as `ungraded`: without
     that count a session where every grading call failed reads as flawless
     (wrong == 0) instead of as ungraded.
+
+    `sentences` 는 said/fixed/tag 만이 아니라 대화 중 저장된 `correction` 과
+    `suggestion` 도 싣는다. 리포트의 '왜' 와 '이렇게도' 가 그것이고, 이미 만들어
+    둔 것을 버리고 리포트 때 다시 만들 이유가 없다. `good` 은 맞은 문장의 원문
+    목록으로, 모델이 '잘한 것' 을 번호로만 고르게 하는 데 쓴다.
     """
     rows = [m for m in get_messages(session_id) if m["speaker"] == "user"]
-    tags, sentences = {}, []
+    tags, sentences, good = {}, [], []
     for m in rows:
-        if m["ok"] is None or m["ok"]:
+        if m["ok"]:
+            # 맞은 문장. 리포트의 '잘한 것' 은 이 목록에서 번호로 고른다 --
+            # 모델이 하지 않은 말을 지어낼 수 없게.
+            good.append({"said": m["text"]})
+            continue
+        if m["ok"] is None:
             continue
         if m["tag"] and m["tag"] != "없음":
             tags[m["tag"]] = tags.get(m["tag"], 0) + 1
         if m["fixed"]:
-            sentences.append({"said": m["text"], "fixed": m["fixed"], "tag": m["tag"]})
+            # correction 과 suggestion 은 대화 중에 이미 만들어 저장해 둔 것이다.
+            # 여기서 싣지 않으면 리포트가 두 줄짜리로 줄어든다.
+            sentences.append({"said": m["text"], "fixed": m["fixed"], "tag": m["tag"],
+                              "correction": m["correction"] or "",
+                              "suggestion": m["suggestion"] or ""})
     return {"turns": len(rows),
             "wrong": sum(1 for m in rows if m["ok"] == 0),
             "ungraded": sum(1 for m in rows if m["ok"] is None),
             "tags": tags,
-            "sentences": sentences}
+            "sentences": sentences,
+            "good": good}
 
 
 def shadow_summary(session_id) -> dict:

@@ -257,3 +257,51 @@ def test_session_detail_never_gives_a_user_message_an_audio_key(client, session)
     body = client.get(f"/api/sessions/{session}").json()
     user = next(m for m in body["messages"] if m["speaker"] == "user")
     assert user["audio_key"] is None
+
+
+def _a_session_with_turns(turns, language="en"):
+    """학습자 발화만 있는 세션 하나. `client` 픽스처가 DB를 이미 깔아 둔 뒤에 부른다."""
+    from app import db
+    sid = db.create_session(language, "free", scenario_id="airport-checkin-en")
+    for t in turns:
+        db.add_message(sid, "user", t["text"],
+                       correction=t.get("correction"), suggestion=t.get("suggestion"),
+                       ok=t["ok"], fixed=t.get("fixed"), tag=t.get("tag"))
+    return sid
+
+
+def test_the_stats_carry_the_explanation_that_was_already_stored(client):
+    """대화 중 만들어 저장해 둔 correction·suggestion 이 리포트까지 온다.
+
+    이 둘은 messages 행에 이미 있었는데 session_stats 가 text/fixed/tag 만 읽어
+    버려지고 있었다 -- 리포트의 '왜'와 '이렇게도'가 여기서 온다."""
+    from app import db
+    session_id = _a_session_with_turns([
+        {"text": "Last weekend I go to Busan.", "ok": 0,
+         "fixed": "Last weekend, I went to Busan.", "tag": "시제",
+         "correction": "지난 주말 일이니 과거형 went 를 씁니다.",
+         "suggestion": "I took the KTX down to Busan last weekend."},
+        {"text": "The weather was really good.", "ok": 1,
+         "fixed": None, "tag": "없음", "correction": None, "suggestion": None},
+    ])
+    stats = db.session_stats(session_id)
+    assert stats["sentences"] == [{
+        "said": "Last weekend I go to Busan.",
+        "fixed": "Last weekend, I went to Busan.",
+        "tag": "시제",
+        "correction": "지난 주말 일이니 과거형 went 를 씁니다.",
+        "suggestion": "I took the KTX down to Busan last weekend.",
+    }]
+    # 잘한 것을 고르게 하려면 맞은 문장의 목록이 있어야 한다.
+    assert stats["good"] == [{"said": "The weather was really good."}]
+
+
+def test_a_missing_explanation_is_an_empty_string_not_none(client):
+    """옛 세션에는 correction 이 없을 수 있다. 화면이 'null' 을 그리면 안 된다."""
+    from app import db
+    session_id = _a_session_with_turns([
+        {"text": "She like coffee.", "ok": 0, "fixed": "She likes coffee.",
+         "tag": "단복수", "correction": None, "suggestion": None},
+    ])
+    s = db.session_stats(session_id)["sentences"][0]
+    assert s["correction"] == "" and s["suggestion"] == ""
