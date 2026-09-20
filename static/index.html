@@ -439,21 +439,24 @@
             <p id="timed-numbers" hidden></p>
           </div>
           <ol id="timed-lines" class="timed-lines"></ol>
-          <div id="timed-native" class="timed-native">
-            <p class="label">원어민이라면</p>
-            <div id="timed-native-text" class="timed-native-text"></div>
-            <p id="timed-native-status" class="hint timed-native-status fade is-invisible" aria-live="polite" aria-hidden="true"></p>
-            <div class="timed-native-actions">
-              <button id="timed-native-play" type="button" class="ghost btn-stable fade is-invisible" aria-hidden="true">▶ 듣기</button>
-              <button id="timed-native-retry" type="button" class="ghost btn-stable fade is-invisible" aria-hidden="true">다시 시도</button>
+          <!-- The result's second column on a wide screen (components.css). -->
+          <div class="timed-review-side">
+            <div id="timed-native" class="timed-native">
+              <p class="label">원어민이라면</p>
+              <div id="timed-native-text" class="timed-native-text"></div>
+              <p id="timed-native-status" class="hint timed-native-status fade is-invisible" aria-live="polite" aria-hidden="true"></p>
+              <div class="timed-native-actions">
+                <button id="timed-native-play" type="button" class="ghost btn-stable fade is-invisible" aria-hidden="true">▶ 듣기</button>
+                <button id="timed-native-retry" type="button" class="ghost btn-stable fade is-invisible" aria-hidden="true">다시 시도</button>
+              </div>
             </div>
+            <div id="timed-actions" class="timed-actions fade is-invisible" aria-hidden="true">
+              <button id="timed-mine" type="button" class="ghost btn-stable">▶ 내 녹음</button>
+              <button id="timed-again" type="button" class="primary btn-stable">같은 주제로 다시 1분</button>
+              <button id="timed-end" type="button" class="btn-stable">끝내기</button>
+            </div>
+            <p id="timed-end-status" class="hint fade is-invisible" aria-hidden="true">리포트를 만들고 있어요</p>
           </div>
-          <div id="timed-actions" class="timed-actions fade is-invisible" aria-hidden="true">
-            <button id="timed-mine" type="button" class="ghost btn-stable">▶ 내 녹음</button>
-            <button id="timed-again" type="button" class="primary btn-stable">같은 주제로 다시 1분</button>
-            <button id="timed-end" type="button" class="btn-stable">끝내기</button>
-          </div>
-          <p id="timed-end-status" class="hint fade is-invisible" aria-hidden="true">리포트를 만들고 있어요</p>
         </div>
       </div>
     </section>

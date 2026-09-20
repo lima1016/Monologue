@@ -414,8 +414,10 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    it. Making #session fill the viewport gives the grid room to grow into
    (flex: 1 below) so the dock lands at the bottom on a short conversation,
    while the sticky behaviour still holds it there once a long one scrolls. */
-/* Narrower than main's 1100px: a single conversation column plus its side
-   panel doesn't need the extra width the two-column home/report screens do. */
+/* On a wide screen (시안 static/mock/session.html) the conversation is a wide
+   column with the panel (목표, or the script) 360px beside it, and the dock
+   stops where the conversation column stops. Under 900px it is the old 900px
+   grid with the dock across the whole screen -- the 900px block below. */
 /* 리포트를 만드는 동안 세션 화면 위에 뜨는 카드. 세션은 흐리게 뒤에 남는다 --
    실패하면 카드만 내려가고 그 자리에서 다시 누를 수 있어야 해서다.
    hidden 이 display:flex 를 이기는 것은 base.css 의 [hidden] !important 덕분이다. */
@@ -445,17 +447,21 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 140px);
-  max-width: 900px;
+  max-width: var(--content-w);
   margin: 0 auto;
 }
 
 .session-grid {
   display: grid;
-  grid-template-columns: 1fr var(--panel-w);
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) var(--session-side-w);
+  gap: var(--space-6);
   align-items: start;
   flex: 1;
 }
+/* A lesson with no topic hides the panel (session.js). A grid track stays
+   as wide as it is even when all it holds is [hidden], so without this the
+   conversation would sit left of an empty 360px column. */
+.session-grid:has(> #side-panel[hidden]) { grid-template-columns: minmax(0, 1fr); }
 
 .conversation-col { min-width: 0; }  /* let long words wrap instead of stretching the grid */
 
@@ -498,8 +504,11 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
   border-top: 1px solid var(--line);
   padding: var(--space-3) 0 var(--space-4);
   margin-top: var(--space-4);
+  /* Under the conversation column only: the panel beside it runs on down. */
+  margin-right: calc(var(--session-side-w) + var(--space-6));
   text-align: center;
 }
+#session:has(#side-panel[hidden]) #mic-dock { margin-right: 0; }
 
 .mic {
   width: 52px; height: 52px; border-radius: 50%;
@@ -552,6 +561,12 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 #btn-end.btn-stable { min-width: calc(9em + var(--space-4) * 2 + 2px); }
 #controls input { max-width: 420px; flex: 0 1 420px; }
 
+@media (max-width: 900px) {
+  #session { max-width: 900px; }
+  .session-grid { grid-template-columns: 1fr var(--panel-w); gap: var(--space-4); }
+  #mic-dock { margin-right: 0; }
+}
+
 @media (max-width: 720px) {
   .session-grid { grid-template-columns: 1fr; }
   .side-panel { position: static; }
@@ -572,13 +587,13 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    - The card's ▸ 뜻 is not shown: it does nothing here (the side panel's
      does), and opening it would grow the card. */
 .shadow-card { display: grid; align-content: start; gap: var(--space-3);
-               margin-top: var(--space-5); padding: var(--space-4);
+               margin-top: var(--space-5); padding: var(--space-6);
                border: 1px solid var(--line); border-radius: var(--radius);
                background: var(--surface); }
 .shadow-card p { margin: 0; }
 .shadow-count { color: var(--text-dim); font-size: var(--text-sm); }
 .shadow-status { min-height: 1.55em; color: var(--text-dim); }
-.shadow-text { font-size: var(--text-xl); line-height: 1.6; min-height: calc(2 * 1.6em); }
+.shadow-text { font-size: var(--text-2xl); line-height: 1.6; min-height: calc(2 * 1.6em); }
 .shadow-text[data-lang="ja"] { line-height: 2.1;
                                min-height: calc(2 * 2.1em + 1.5 * var(--text-xs) + 2px); }
 .shadow-text .romaji, .shadow-text .hangul { line-height: 1.5; }
@@ -601,6 +616,19 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    to one width. */
 .shadow-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .shadow-actions .btn-stable { min-width: 0; }
+/* Wide (the card beside the script panel, 시안 static/mock/shadowing.html):
+   each row is one row of equal columns -- three to listen, four after the
+   reveal -- so both rows are one button tall. Under 1100px the column is too
+   narrow for 끝! 리포트 보기 in a quarter, and a wrapped label would make the
+   reveal row taller than the listen row; there, the two-by-two grid again,
+   and the line back at --text-xl so a long one keeps to two lines. */
+.session-grid .shadow-actions { grid-template-columns: none; grid-auto-flow: column;
+                                grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 1100px) {
+  .shadow-card { padding: var(--space-4); }
+  .shadow-text { font-size: var(--text-xl); }
+  .session-grid .shadow-actions { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .side-panel .shadow-hidden { color: var(--text-faint); letter-spacing: .15em; }
 
 /* --- 1분 말하기 (#timed) ---
@@ -618,16 +646,31 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
      column packed to the end, overflow hidden): speech arriving never grows it.
    - The one slot that can outgrow the floor is the review, with many
      sentences; it grows downward only, under a head that does not move. */
-#timed { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+/* Wide (시안 static/mock/timed.html): the head -- the question -- is a column
+   of its own beside the stages, grid-placed so the markup (and the phone's
+   order) still puts it first. Both columns start at the card's top and keep
+   their heights from stage to stage: the head's text is set once per session,
+   the body's slots share the floor. The result is the sentences beside the
+   native answer and the buttons, inside the stages' column. Under 900px it is
+   the old one column, the head above the body -- the 900px block below. */
+#timed { max-width: var(--content-w); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
 .timed-top { display: flex; align-items: center; gap: var(--space-3); }
 .timed-top h2 { margin: 0; }
-.timed-card { display: grid; align-content: start; gap: var(--space-4);
+.timed-card { display: grid; align-content: start; gap: var(--space-4) var(--space-6);
+              grid-template-columns: minmax(0, 1fr) var(--timed-side-w); align-items: start;
               padding: var(--space-5); border: 1px solid var(--line);
               border-radius: var(--radius); background: var(--surface); }
 .timed-card p { margin: 0; }
-.timed-head { display: grid; gap: var(--space-1); }
+.timed-head { display: grid; gap: var(--space-1); grid-column: 2; grid-row: 1;
+              padding: var(--space-4); border-radius: var(--radius-sm);
+              background: var(--surface-sunken); }
+.timed-body { grid-column: 1; grid-row: 1; min-width: 0; }
 .timed-topic { font-size: var(--text-xl); font-weight: 600; line-height: 1.45; }
-.timed-slot { min-height: 18rem; display: grid; align-content: center; justify-items: center;
+/* 22rem on a wide screen: the result's first frame -- the status line over an
+   empty list beside 원어민이라면 and the buttons, all holding their room -- is
+   337px there, and a floor under it would make grading start a step taller
+   than the stages before it. The phone keeps its 18rem (900px block). */
+.timed-slot { min-height: 22rem; display: grid; align-content: center; justify-items: center;
               gap: var(--space-4); text-align: center; }
 .timed-slot.timed-enter { animation: timed-fade var(--dur-fast) ease-out; }
 @keyframes timed-fade {
@@ -647,8 +690,13 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
               display: flex; flex-direction: column; justify-content: flex-end;
               color: var(--text-dim); }
 .timed-note { min-height: calc(2 * 1.55em); color: var(--warn-ink); }
-.timed-review { align-content: start; justify-items: stretch; text-align: left; }
-.timed-status-row { min-height: 1.55em; color: var(--text-dim); }
+.timed-review { align-content: start; justify-items: stretch; text-align: left;
+                grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: var(--space-6);
+                align-items: start; }
+.timed-status-row { min-height: 1.55em; color: var(--text-dim); grid-column: 1 / -1; }
+/* 원어민이라면, the buttons and the end line: the result's second column, and
+   on a phone simply the rows after the sentences, spaced as before. */
+.timed-review-side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .timed-better { color: var(--suggest-ink); font-weight: 600; }
 .timed-lines { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-3); }
 .timed-line { display: grid; gap: var(--space-1); }
@@ -664,10 +712,21 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    coming and going never moves the buttons under it. */
 .timed-native-status { min-height: 1.55em; }
 .timed-native-actions, .timed-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* At the top of its own column the divider would divide nothing. */
+.timed-review-side > .timed-native { border-top: 0; padding-top: 0; }
 /* ▸ 뜻 has no handler on this card, and opening it would grow the card. */
 .timed-card .meaning, .timed-card .meaning-body { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .timed-slot.timed-enter, .timed-dot { animation: none; }
+}
+@media (max-width: 900px) {
+  #timed { max-width: 640px; }
+  .timed-slot { min-height: 18rem; }
+  .timed-card { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+  .timed-head, .timed-body { grid-column: auto; grid-row: auto; }
+  .timed-head { padding: 0; background: none; }
+  .timed-review { grid-template-columns: minmax(0, 1fr); }
+  .timed-review-side > .timed-native { border-top: 1px solid var(--line); padding-top: var(--space-3); }
 }
 
 /* --- 레벨 테스트 (#leveltest) ---
@@ -680,11 +739,18 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    and the two buttons of a sentence share one grid cell.
    - The remaining-time bar shrinks by width, not by a transform.
    - The answer clock is tabular: 0:45 -> 0:44 does not change width. */
-#leveltest { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+/* Wide (시안 static/mock/leveltest.html): the screen spans the content width
+   but the test itself stays one card of at most --lt-card-w in the middle.
+   Only the result, the last slot, lets the card out to the full width, where
+   its body is two columns: the level and what it comes to | the level bars and
+   the answers. Under 900px it is the old 640px column -- the 900px block. */
+#leveltest { max-width: var(--content-w); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
 .lt-top { display: flex; align-items: center; gap: var(--space-3); }
 .lt-top h2 { margin: 0; }
 .lt-card { display: grid; align-content: start; padding: var(--space-5);
+           width: 100%; max-width: var(--lt-card-w); margin: 0 auto;
            border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.lt-card:has(> #lt-result:not([hidden])) { max-width: none; }
 .lt-card p { margin: 0; }
 .lt-slot { min-height: 20rem; display: grid; align-content: center; justify-items: center;
            gap: var(--space-4); text-align: center; }
@@ -713,7 +779,9 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .lt-result { align-content: start; justify-items: stretch; text-align: left; }
 /* The result: the level large, then its lines. The level bars fill by width
    (set in leveltest.js), never by a transform. */
-.lt-result-body { display: grid; gap: var(--space-4); }
+.lt-result-body { display: grid; gap: var(--space-4) var(--space-8);
+                  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+.lt-result-level, .lt-result-detail { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .lt-cefr { font-size: var(--text-3xl); font-weight: 700; line-height: 1.1; }
 .lt-scales { display: grid; gap: var(--space-1); font-size: var(--text-lg); font-weight: 600; }
 .lt-ei { display: grid; gap: var(--space-2); }
@@ -733,6 +801,15 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 #lt-result-back { justify-self: start; }
 @media (prefers-reduced-motion: reduce) {
   .lt-slot.lt-enter, .lt-dot { animation: none; }
+}
+/* The phone's order: the level, its scales, the bars, the answers, and last
+   the note and the app level -- the two columns' wrappers step aside. */
+@media (max-width: 900px) {
+  #leveltest { max-width: 640px; }
+  .lt-card { max-width: none; }
+  .lt-result-body { grid-template-columns: minmax(0, 1fr); }
+  .lt-result-level, .lt-result-detail { display: contents; }
+  .lt-result-note, .lt-app-level { order: 1; }
 }
 
 /* --- home ---

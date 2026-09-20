@@ -888,6 +888,21 @@ test('the result in English: the level large, IELTS and TOEFL with the old score
   assert.equal(lt.levelResultFrom(), 'home');
 });
 
+test('the result is two columns: the level, its scales, the note and the app level | the bars and the answers', () => {
+  onResultScreen();
+  lt.renderLevelResult(EN_RESULT);
+  const cols = Array.from($('lt-result-body').children);
+  assert.deepEqual(cols.map((c) => c.className), ['lt-result-level', 'lt-result-detail']);
+  const classes = (col) => Array.from(col.children).map((c) => c.className);
+  assert.deepEqual(classes(cols[0]), ['lt-cefr', 'lt-scales', 'lt-result-note', 'lt-app-level']);
+  assert.deepEqual(classes(cols[1]), ['lt-ei', 'lt-answers']);
+  // No answer lines, no note, no app level: the columns stay, with less in them.
+  lt.renderLevelResult({ ...EN_RESULT, answers: [], note: '', app_level: null });
+  const again = Array.from($('lt-result-body').children);
+  assert.deepEqual(classes(again[0]), ['lt-cefr', 'lt-scales']);
+  assert.deepEqual(classes(again[1]), ['lt-ei']);
+});
+
 test('the sentence score and a bar for each level, A1 to C1, filled by width', () => {
   onResultScreen();
   lt.renderLevelResult(EN_RESULT);

@@ -103,6 +103,12 @@
   --growth-cal-side: 200px;
   /* Theme picking: the panel on the right that names the choice and holds 시작. */
   --pick-side-w: 360px;
+  /* The practice screens: the session's panel beside the conversation (and
+     shadowing's script beside its card), 1분 말하기's question beside its
+     card, and the level test's card while the test runs. */
+  --session-side-w: 360px;
+  --timed-side-w: 340px;
+  --lt-card-w: 720px;
   /* The one duration every fade/enter/skeleton animation in this pass shares
      -- see tests/test_ui_stability_css.py and the design spec's R1-R9. */
   --dur-fast: 150ms;
