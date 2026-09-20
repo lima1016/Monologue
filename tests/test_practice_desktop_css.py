@@ -246,6 +246,10 @@ def test_grading_and_the_result_take_the_card_and_the_question_steps_aside():
     # child, and the body the card's, or neither rule fires.
     assert _el("timed-review")["parent"] is _one_with_class("timed-body")
     assert _one_with_class("timed-body")["parent"] is _one_with_class("timed-card")
+    # On a phone the card is one column anyway, so the question stays over the
+    # result there, as it did before the desktop pass.
+    fold = _block_with(900, ".timed-card")
+    assert "display: grid" in _rule(shown + " .timed-head", fold)
 
 
 def test_the_timed_result_is_the_sentences_beside_the_native_answer():

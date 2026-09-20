@@ -746,6 +746,10 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
   .timed-card { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
   .timed-head, .timed-body { grid-column: auto; grid-row: auto; }
   .timed-head { padding: 0; background: none; }
+  /* The card is one column here anyway, so the question costs the result
+     nothing -- and the phone showed it over the result before this pass. The
+     rule that drops it is for the wide layout, where it is a column. */
+  .timed-card:has(> .timed-body > #timed-review:not([hidden])) .timed-head { display: grid; }
   .timed-review { grid-template-columns: minmax(0, 1fr); }
   .timed-review-side > .timed-native { border-top: 1px solid var(--line); padding-top: var(--space-3); }
 }
