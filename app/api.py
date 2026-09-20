@@ -2008,8 +2008,13 @@ def session_report(session_id: int):
     if session is None or not session["report"]:
         raise HTTPException(404, "no report for this session")
     # A prose report predates graded turns: its sessions were never graded, so
-    # graded: false tells the report screen not to count them as ungraded.
-    graded = True
+    # graded: false tells the report screen not to count them as ungraded. A
+    # prose report that has since had notes attached by session_report_notes
+    # is stored as {"summary": <the original prose>, "graded": False,
+    # "notes": {...}} -- once that round-trips through json.loads it parses
+    # as an ordinary dict like any other report, so the explicit "graded" key
+    # (not just "did json.loads raise") is what keeps this from silently
+    # flipping back to True.
     try:
         report = json.loads(session["report"])
         if not isinstance(report, dict):
@@ -2017,6 +2022,8 @@ def session_report(session_id: int):
     except ValueError:
         report = {"summary": session["report"]}
         graded = False
+    else:
+        graded = report.get("graded", True)
     if session["shadowing"]:
         return {**_shadow_report(session), "mode": session["mode"], "shadowing": True, "graded": True,
                 "session_id": session_id}
@@ -2060,24 +2067,45 @@ def _stored_report(session) -> dict:
 
 
 def _decorate_notes(language, stats, raw):
-    """모델이 돌려준 번호를 카탈로그 내용으로 바꾼다.
+    """모델이 돌려준 값을 카탈로그 내용으로 바꾼다.
 
-    번호는 모델이 고른 값이라 무엇이든 올 수 있다고 보고 거른다 -- 범위를 벗어난
-    갈래는 그 문장의 규칙 칸만 비우고, 학습자가 하지 않은 말을 가리키는 `good` 은
-    버린다(코치 한마디의 example_no 와 같은 규칙)."""
+    `raw` 는 스키마가 있어도 모델이 낸 JSON 이라 무엇이든 올 수 있다고 보고
+    거른다(_valid_coach_items 와 같은 생각, api.py:1800 위) -- raw 자체가 dict 가
+    아니거나, kinds/good 이 배열이 아니거나, good 의 항목이 dict 가 아니거나,
+    문자열이어야 할 값이 문자열이 아니면 그 부분만 빈 값으로 두고 절대 예외를
+    내지 않는다. 번호가 범위를 벗어난 갈래는 그 문장의 규칙 칸만 비우고,
+    학습자가 하지 않은 말을 가리키는 `good` 은 버린다."""
+    raw = raw if isinstance(raw, dict) else {}
     sentences = stats.get("sentences") or []
-    raw_kinds = raw.get("kinds") or []
+    raw_kinds = raw.get("kinds")
+    raw_kinds = raw_kinds if isinstance(raw_kinds, list) else []
     kinds = []
     for i, s in enumerate(sentences):
         number = raw_kinds[i] if i < len(raw_kinds) else None
         kinds.append(notes.kind(language, s.get("tag"), number))
 
     said = [g["said"] for g in (stats.get("good") or [])]
-    good = []
-    for g in (raw.get("good") or [])[:2]:
-        no, why = g.get("no"), (g.get("why") or "").strip()
-        if isinstance(no, int) and not isinstance(no, bool) and 1 <= no <= len(said) and why:
-            good.append({"said": said[no - 1], "why": why})
+    raw_good = raw.get("good")
+    raw_good = raw_good if isinstance(raw_good, list) else []
+    # Validate before applying the cap (not `[:2]` up front, which would drop
+    # a valid third item behind two invalid ones) and dedupe by `no` (the same
+    # sentence praised twice by the model must not appear twice) -- both the
+    # same shape as _valid_coach_items.
+    good, seen_no = [], set()
+    for g in raw_good:
+        if len(good) >= 2:
+            break
+        if not isinstance(g, dict):
+            continue
+        no = g.get("no")
+        why = g.get("why")
+        why = why.strip() if isinstance(why, str) else ""
+        if not (isinstance(no, int) and not isinstance(no, bool) and 1 <= no <= len(said) and why):
+            continue
+        if no in seen_no:
+            continue
+        seen_no.add(no)
+        good.append({"said": said[no - 1], "why": why})
 
     # 되풀이된 태그의 규칙은 그 태그의 문장들이 고른 갈래 중 가장 많은 것에서
     # 가져온다. 하나도 안 정해졌으면 규칙 없이 태그와 횟수만 남는다.
@@ -2092,8 +2120,9 @@ def _decorate_notes(language, stats, raw):
             rule = max(picked, key=lambda k: names.count(k["name"]))["rule"]
         repeated.append({"tag": tag, "count": count, "rule": rule})
 
-    return {"summary": (raw.get("summary") or "").strip(),
-            "next": (raw.get("next") or "").strip(),
+    summary, next_ = raw.get("summary"), raw.get("next")
+    return {"summary": summary.strip() if isinstance(summary, str) else "",
+            "next": next_.strip() if isinstance(next_, str) else "",
             "good": good, "kinds": kinds, "repeated": repeated}
 
 
@@ -2107,7 +2136,12 @@ def session_report_notes(session_id: int):
     if session is None or not session["report"]:
         raise HTTPException(404, "no report for this session")
     stored = _stored_report(session)
-    if stored.get("kind") in ("shadow", "timed"):
+    # session["shadowing"] is checked directly, not only stored["kind"] --
+    # the marker and the flag are written together in finish_session's
+    # shadowing branch, but nothing enforces they can never drift apart, and
+    # a shadowing session whose marker were ever missing must still never get
+    # notes generated over it (fix round 1, finding M6).
+    if session["shadowing"] or stored.get("kind") in ("shadow", "timed"):
         raise HTTPException(404, "this report has no notes")
 
     with _report_notes_locks[session_id]:
@@ -2115,28 +2149,62 @@ def session_report_notes(session_id: int):
         stored = _stored_report(session)
         if stored.get("notes"):
             return stored["notes"]
+        if not stored:
+            # _stored_report returned {} because session["report"] didn't
+            # parse as a JSON object -- a legacy plain-prose report (the only
+            # other case, a session with no report at all, is already 404'd
+            # above). Preserve that text under "summary" instead of silently
+            # discarding it when "notes" is merged in below, and mark the
+            # session explicitly ungraded so session_report's `graded` flag
+            # survives the round trip through JSON once this is re-serialised
+            # as a dict (fix round 1, finding 9).
+            stored = {"summary": session["report"], "graded": False}
 
         stats = db.session_stats(session_id)
-        try:
-            raw = llm.chat_json(
-                prompts.build_report_notes_messages(session["language"], stats),
-                prompts.REPORT_NOTES_SCHEMA,
-            )
-        except Exception:
-            raise HTTPException(503, REPORT_NOTES_UNAVAILABLE)
+        # A session with nothing to say -- most commonly a script session,
+        # which stores ok=NULL on every turn by design (/script-turn never
+        # grades; matching is judged client-side), so sentences/good are
+        # always empty. Asking the model to write a summary from "이번
+        # 대화에서 고친 곳: 없음" alone invites an invented one; _COACH_MIN_WRONG
+        # (api.py:1790) is the same idea -- not enough to say anything, so
+        # don't ask (fix round 1, finding 3a).
+        no_content = not stats.get("sentences") and not stats.get("good")
+        if no_content:
+            result = {"summary": "", "next": "", "good": [], "kinds": [], "repeated": []}
+        else:
+            try:
+                raw = llm.chat_json(
+                    prompts.build_report_notes_messages(session["language"], stats),
+                    prompts.REPORT_NOTES_SCHEMA,
+                )
+                # Normalise here too, not only inside _decorate_notes: `raw`
+                # is read again below for `level`, and a non-dict answer
+                # (finding 1) must not raise there either.
+                raw = raw if isinstance(raw, dict) else {}
+                result = _decorate_notes(session["language"], stats, raw)
+            except Exception:
+                raise HTTPException(503, REPORT_NOTES_UNAVAILABLE)
 
-        result = _decorate_notes(session["language"], stats, raw)
+            # RULING (fix round 1, finding 3b): a script session's level is
+            # never stored, even one that somehow has content -- reading
+            # lines the learner was given says nothing about the level they
+            # would speak at unscripted, the same principle _shadow_report
+            # already states for shadowing. In practice a script session
+            # never reaches this branch (see no_content above), but the rule
+            # holds regardless of how it got content.
+            if session["mode"] != "script":
+                # Same normalisation finish_session used to do before Ruling 1
+                # moved it here -- strip/lower, then only ever store a
+                # recognised value. An unrecognised (or missing) level is
+                # simply never written: this session's level stays whatever
+                # /end left it as (None), so it does not vote in
+                # db.stable_level's window.
+                level = str(raw.get("level") or "").strip().lower()
+                if level in config.LEVELS:
+                    db.set_session_level(session_id, level)
+
         stored["notes"] = result
         db.set_session_report(session_id, json.dumps(stored, ensure_ascii=False))
-
-        # Same normalisation finish_session used to do before Ruling 1 moved
-        # it here -- strip/lower, then only ever store a recognised value.
-        # Unlike the old finish_session, an unrecognised (or missing) level is
-        # simply never written: this session's level stays whatever /end left
-        # it as (None), so it does not vote in db.stable_level's window.
-        level = str(raw.get("level") or "").strip().lower()
-        if level in config.LEVELS:
-            db.set_session_level(session_id, level)
     return result
 
 

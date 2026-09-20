@@ -17,9 +17,16 @@ def client(tmp_path, monkeypatch):
 
 @pytest.fixture()
 def session(client):
+    """A gradeable turn (ok=0, fixed, tag set), not merely a stored
+    correction: /report/notes now skips the model entirely when
+    stats["sentences"]/["good"] are both empty (finding 3a), and an ungraded
+    (ok=None) turn contributes to neither -- so this fixture must be a real
+    wrong turn for the level/notes tests that use it to actually exercise the
+    model-calling path they're testing, not the content-free skip."""
     sid = db.create_session("en", "free", scenario_id="airport-checkin-en")
     db.add_message(sid, "bot", "Hello there!")
-    db.add_message(sid, "user", "I go there yesterday", correction="Use past tense.")
+    db.add_message(sid, "user", "I go there yesterday", correction="Use past tense.",
+                   ok=0, fixed="I went there yesterday.", tag="시제")
     return sid
 
 
@@ -377,9 +384,13 @@ def test_a_kind_number_out_of_range_empties_only_that_rule(client, monkeypatch):
         {"text": "a", "ok": 0, "fixed": "b", "tag": "시제", "correction": "", "suggestion": ""},
         {"text": "c", "ok": 0, "fixed": "d", "tag": "어휘", "correction": "", "suggestion": ""}])
     client.post(f"/api/sessions/{session_id}/end")
-    kinds = client.get(f"/api/sessions/{session_id}/report/notes").json()["kinds"]
-    assert kinds[0] is None
-    assert kinds[1]["name"]
+    body = client.get(f"/api/sessions/{session_id}/report/notes").json()
+    assert body["kinds"][0] is None
+    assert body["kinds"][1]["name"]
+    # 시제와 어휘 모두 한 번씩만 나왔다 -- count < 2 문턱이 없다면 이 fixture는
+    # 그 사실을 아무도 못 잡는다(finding 4). 하나도 되풀이되지 않았으니 비어
+    # 있어야 한다.
+    assert body["repeated"] == []
 
 
 def test_a_short_kinds_array_leaves_the_rest_empty(client, monkeypatch):
@@ -449,3 +460,140 @@ def test_the_timed_report_carries_the_session_id(client, monkeypatch):
     sid = db.create_session("en", "timed")
     body = client.post(f"/api/sessions/{sid}/end").json()
     assert body["session_id"] == sid
+
+
+# --- fix round 1 -------------------------------------------------------
+# finding 1: _decorate_notes must degrade, never raise, on a malformed model
+# answer -- eleven shapes were unguarded (raw itself not a dict; kinds an int
+# or a dict; good a str/dict/int or containing string items; summary/next/why
+# not strings). These four are representative; notes.kind already guards a
+# non-int kind number (app/notes.py), so that path isn't retested here.
+
+
+def test_a_notes_response_that_is_not_a_dict_degrades_instead_of_500ing(client, monkeypatch):
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: ["not", "a", "dict"])
+    session_id = _a_session_with_turns([
+        {"text": "a", "ok": 0, "fixed": "b", "tag": "시제", "correction": "", "suggestion": ""}])
+    client.post(f"/api/sessions/{session_id}/end")
+    r = client.get(f"/api/sessions/{session_id}/report/notes")
+    assert r.status_code == 200
+    assert r.json() == {"summary": "", "next": "", "good": [], "kinds": [None], "repeated": []}
+
+
+def test_a_kinds_field_that_is_not_a_list_degrades_instead_of_500ing(client, monkeypatch):
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: {
+        "kinds": 1, "summary": "s", "good": [], "next": "n"})
+    session_id = _a_session_with_turns([
+        {"text": "a", "ok": 0, "fixed": "b", "tag": "시제", "correction": "", "suggestion": ""}])
+    client.post(f"/api/sessions/{session_id}/end")
+    r = client.get(f"/api/sessions/{session_id}/report/notes")
+    assert r.status_code == 200
+    assert r.json()["kinds"] == [None]
+
+
+def test_a_good_field_that_is_not_a_list_degrades_instead_of_500ing(client, monkeypatch):
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: {
+        "kinds": [], "summary": "s", "good": "not a list", "next": "n"})
+    session_id = _a_session_with_turns([
+        {"text": "The weather was really good.", "ok": 1,
+         "fixed": None, "tag": "없음", "correction": None, "suggestion": None}])
+    client.post(f"/api/sessions/{session_id}/end")
+    r = client.get(f"/api/sessions/{session_id}/report/notes")
+    assert r.status_code == 200
+    assert r.json()["good"] == []
+
+
+def test_a_good_item_that_is_a_string_degrades_instead_of_500ing(client, monkeypatch):
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: {
+        "kinds": [], "summary": "s", "good": ["not a dict"], "next": "n"})
+    session_id = _a_session_with_turns([
+        {"text": "The weather was really good.", "ok": 1,
+         "fixed": None, "tag": "없음", "correction": None, "suggestion": None}])
+    client.post(f"/api/sessions/{session_id}/end")
+    r = client.get(f"/api/sessions/{session_id}/report/notes")
+    assert r.status_code == 200
+    assert r.json()["good"] == []
+
+
+def test_summary_and_next_that_are_not_strings_degrade_to_empty(client, monkeypatch):
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: {
+        "kinds": [], "summary": 12345, "good": [], "next": ["a", "list"]})
+    session_id = _a_session_with_turns([
+        {"text": "The weather was really good.", "ok": 1,
+         "fixed": None, "tag": "없음", "correction": None, "suggestion": None}])
+    client.post(f"/api/sessions/{session_id}/end")
+    r = client.get(f"/api/sessions/{session_id}/report/notes")
+    assert r.status_code == 200
+    assert r.json()["summary"] == "" and r.json()["next"] == ""
+
+
+# finding M2/M3: [:2] truncated before validation (a valid third item behind
+# two invalid ones was dropped) and duplicate `no` values praised the same
+# sentence twice.
+
+
+def test_a_valid_good_item_survives_two_invalid_ones_ahead_of_it(client, monkeypatch):
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: {
+        "kinds": [], "summary": "s",
+        "good": [{"no": 99, "why": "범위 밖"}, {"no": 1, "why": ""}, {"no": 1, "why": "진짜"}],
+        "next": "n"})
+    session_id = _a_session_with_turns([
+        {"text": "The weather was really good.", "ok": 1,
+         "fixed": None, "tag": "없음", "correction": None, "suggestion": None}])
+    client.post(f"/api/sessions/{session_id}/end")
+    good = client.get(f"/api/sessions/{session_id}/report/notes").json()["good"]
+    assert good == [{"said": "The weather was really good.", "why": "진짜"}]
+
+
+def test_the_same_sentence_is_not_praised_twice(client, monkeypatch):
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: {
+        "kinds": [], "summary": "s",
+        "good": [{"no": 1, "why": "첫 번째"}, {"no": 1, "why": "두 번째"}],
+        "next": "n"})
+    session_id = _a_session_with_turns([
+        {"text": "The weather was really good.", "ok": 1,
+         "fixed": None, "tag": "없음", "correction": None, "suggestion": None},
+        {"text": "We ate a lot of seafood.", "ok": 1,
+         "fixed": None, "tag": "없음", "correction": None, "suggestion": None}])
+    client.post(f"/api/sessions/{session_id}/end")
+    good = client.get(f"/api/sessions/{session_id}/report/notes").json()["good"]
+    assert good == [{"said": "The weather was really good.", "why": "첫 번째"}]
+
+
+# finding 3: nothing to say gets no model call, and a script session's level
+# is never stored.
+
+
+def test_a_content_free_session_gets_notes_with_no_model_call(client, monkeypatch):
+    """스크립트 세션은 설계상 모든 턴이 ok=NULL 이라 sentences/good 이 항상 비어
+    있다(/script-turn 은 채점하지 않는다) -- '이번 대화에서 고친 곳: 없음' 한 줄만
+    보고 모델이 총평을 지어내게 두지 않는다. _COACH_MIN_WRONG 과 같은 생각: 할
+    말이 없으면 아예 묻지 않는다. 이 테스트가 스크립트 세션이 /end 와
+    /report/notes 를 거치는 유일한 커버리지다."""
+    called = []
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: called.append(1) or {
+        "kinds": [], "summary": "s", "good": [], "next": "n", "level": "advanced"})
+    sid = db.create_session("en", "script", scenario_id="standup-meeting-en")
+    db.add_message(sid, "user", "I finish the login bug yesterday")  # ok stays NULL, like /script-turn leaves it
+    client.post(f"/api/sessions/{sid}/end")
+    body = client.get(f"/api/sessions/{sid}/report/notes").json()
+    assert called == []
+    assert body == {"summary": "", "next": "", "good": [], "kinds": [], "repeated": []}
+    assert db.get_session(sid)["level"] is None
+
+
+def test_a_script_sessions_level_is_never_stored_even_with_content(client, monkeypatch):
+    """RULING (finding 3b): reading a script and being graded on how well it
+    matched the line says nothing about the level the learner would speak at
+    unscripted -- same principle _shadow_report already states for
+    shadowing. In practice a script session's messages are always ok=NULL
+    (see the test above), so this exercises the guard directly rather than
+    relying on that always being true."""
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: {
+        "kinds": [], "summary": "s", "good": [], "next": "n", "level": "advanced"})
+    sid = db.create_session("en", "script", scenario_id="standup-meeting-en")
+    db.add_message(sid, "user", "I finish the login bug yesterday", ok=0,
+                   fixed="I finished the login bug yesterday.", tag="시제")
+    client.post(f"/api/sessions/{sid}/end")
+    client.get(f"/api/sessions/{sid}/report/notes")
+    assert db.get_session(sid)["level"] is None

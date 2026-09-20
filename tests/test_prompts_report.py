@@ -29,6 +29,19 @@ def test_the_system_turn_is_written_in_korean():
     assert "마크다운" in system["content"]
 
 
+def test_the_system_turn_is_actually_korean_not_just_mentions_the_word():
+    """fix round 1, finding 7: the substring test above passes on an
+    otherwise all-English prompt that happens to contain the word 한국어, and
+    only ever checked "en". The exact twin for the feedback prompt
+    (tests/test_prompts.py::test_feedback_system_prompt_is_written_in_korean)
+    measures hangul density over the whole system prompt for BOTH languages --
+    copied here rather than replacing the substring test above, which stays."""
+    for language in ("en", "ja"):
+        system = prompts.build_report_notes_messages(language, STATS)[0]["content"]
+        hangul = sum(1 for ch in system if "가" <= ch <= "힣")
+        assert hangul > 100, f"{language} report notes prompt is not Korean"
+
+
 def test_each_wrong_sentence_is_numbered_with_its_kinds_to_choose_from():
     text = _text()
     # 번호와 문장이 같은 줄에서 짝지어져야 한다 -- 다음 태스크가 모델이 낸
@@ -81,6 +94,48 @@ def test_japanese_gets_the_japanese_kinds():
 def test_the_system_turn_asks_for_the_learners_level():
     system = prompts.build_report_notes_messages("en", STATS)[0]
     assert "레벨" in system["content"]
+
+
+def test_the_notes_prompt_hands_the_model_counts_rather_than_asking_it_to_count():
+    # fix round 1, finding 6: ported from
+    # tests/test_prompts.py::test_report_prompt_hands_the_model_counts_rather_than_asking_it_to_count
+    # (removed as "no longer applies" when it was really a rewrite case --
+    # build_report_notes_messages still emits the "{tag} {n}회" line).
+    text = _text()
+    assert "시제 1회" in text
+    assert "어휘 1회" in text
+
+
+def test_the_notes_prompt_says_no_tags_were_fixed_when_there_were_none():
+    stats = {**STATS, "tags": {}, "sentences": []}
+    text = _text(stats=stats)
+    assert "이번 대화에서 고친 곳: 없음" in text
+
+
+def test_the_notes_prompt_warns_against_reading_ungraded_turns_as_flawless():
+    """The bug this guards: `wrong == 0` alone reads as a flawless session even
+    when every grading call actually failed. The ungraded count and the
+    caution against that reading must both reach the model.
+
+    fix round 1, finding 2: ported unchanged (assertions and docstring) from
+    tests/test_prompts.py::test_report_prompt_warns_against_reading_ungraded_turns_as_flawless,
+    which was deleted as "no longer applies" -- circularly, since it no
+    longer applied only because build_report_notes_messages had stopped
+    sending the count at all. session_stats still computes `ungraded`,
+    /report still ships it, and session.js still special-cases it, so the
+    prompt needs it back."""
+    stats = {"turns": 3, "wrong": 0, "ungraded": 2, "tags": {}, "sentences": []}
+    joined = _text(stats=stats)
+    assert "채점하지 못한 횟수: 2" in joined
+    assert "완벽한 세션" in joined
+
+
+def test_the_notes_prompt_omits_the_ungraded_warning_when_nothing_went_ungraded():
+    """fix round 1, finding 2: ported unchanged from
+    tests/test_prompts.py::test_report_prompt_omits_the_ungraded_warning_when_nothing_went_ungraded."""
+    stats = {"turns": 3, "wrong": 1, "ungraded": 0, "tags": {}, "sentences": []}
+    joined = _text(stats=stats)
+    assert "채점하지 못한" not in joined
 
 
 def test_the_schema_asks_for_five_things():

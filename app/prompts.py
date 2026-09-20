@@ -469,6 +469,19 @@ def build_report_notes_messages(language, stats):
             lines.append(f"[{i}] {g['said']}")
         lines.append("")
 
+    # A turn can go ungraded when the grading call itself failed -- it is
+    # neither right nor wrong. Handed only "이번 대화에서 고친 곳: 없음" the
+    # model writes a congratulatory summary for a session that was never
+    # actually checked, so the ungraded count and the caution against that
+    # reading both need to reach the prompt (carried over from the old
+    # build_report_messages, which this replaced).
+    if stats.get("ungraded"):
+        lines.append(f"- 채점하지 못한 횟수: {stats['ungraded']}")
+        lines.append(
+            "고칠 곳이 있었던 횟수가 0이라 해도, 채점하지 못한 횟수가 있다면 "
+            "완벽한 세션이었다고 쓰지 마세요."
+        )
+
     ranked = sorted(stats.get("tags", {}).items(), key=lambda kv: -kv[1])
     lines.append("이번 대화에서 고친 곳: "
                  + (", ".join(f"{t} {n}회" for t, n in ranked) if ranked else "없음"))
