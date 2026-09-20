@@ -345,6 +345,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
    보통 텍스트 -- 어느 쪽이든 세 줄(스켈레톤 1 + 예문 2)만큼의 높이를 넘지
    않게 줄 높이를 맞춰 둔다(R3: 자리 예약과 실제 내용의 키가 같아야 한다). */
 .fix-rule { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-dim); }
+/* 채울 규칙이 끝내 없는 자리(kind가 null이었거나, 설명 요청 자체가
+   실패한 뒤 emptyRuleSlot이 비운 자리) -- 위 마진까지 접어서, 빈 자리가
+   문장 카드 안에 빈 줄로 남지 않는다. */
+.fix-rule:empty { margin-top: 0; }
 .fix-rule .skeleton-line { display: block; height: .95em; margin-bottom: var(--space-1); }
 .fix-rule .skeleton-line:last-child { margin-bottom: 0; }
 .fix-rule .rule-name { font-weight: 600; color: var(--text); margin: 0 0 var(--space-1); }

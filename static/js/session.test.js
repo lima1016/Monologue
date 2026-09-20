@@ -1513,6 +1513,63 @@ test('a failed note leaves the sentences and offers another go', () => {
   assert.ok(findByClass($('report-body'), 'report-notes-retry'));
 });
 
+/* Coordinator review round: a skeleton left on after a definite failure lies
+ * about what the screen is doing -- it says "coming" when nothing is, until
+ * the learner presses 다시 시도. These four pin the fix down. */
+test('after a failure, nothing in the report is left in the skeleton state', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  session.reportNotesFailed();
+  assert.equal(findAllByClass($('report-body'), 'skeleton').length, 0);
+});
+
+test('after a failure, the three prose cards are gone and exactly one failure card remains', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  session.reportNotesFailed();
+  const body = $('report-body');
+  assert.equal(findAllByClass(body, 'report-repeated').length, 0);
+  assert.equal(findAllByClass(body, 'report-good').length, 0);
+  assert.equal(findAllByClass(body, 'report-next').length, 0);
+  assert.equal(findAllByClass(body, 'report-notes-fail').length, 1);
+  assert.equal(findAllByClass(body, 'report-notes-retry').length, 1);
+});
+
+test('after a failure the sentence card keeps my words, the fix, why, and what to say instead', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  session.reportNotesFailed();
+  const row = findByClass($('report-body'), 'fix-row');
+  const rowText = text(row);
+  assert.ok(rowText.includes('Last weekend I go to Busan.'));
+  assert.ok(rowText.includes('Last weekend, I went to Busan.'));
+  assert.ok(rowText.includes('지난 주말 일이니 과거형 went 를 씁니다.'));
+  assert.ok(rowText.includes('I took the KTX down to Busan last weekend.'));
+});
+
+test('a retry that succeeds renders everything fresh, with nothing left over from the failed state', async () => {
+  resetDom();
+  session.renderReport(REPORT); // notes_pending: false -- no auto-fetch racing the manual failure below
+  session.reportNotesFailed();
+  stubFetch(async () => jsonResponse(NOTES));
+  const retryBtn = findByClass($('report-body'), 'report-notes-retry');
+  retryBtn.listeners.click[0]();
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  const body = $('report-body');
+  assert.equal(findAllByClass(body, 'skeleton').length, 0, '다 채워졌으니 스켈레톤도 없다');
+  assert.equal(findAllByClass(body, 'report-notes-fail').length, 0, '실패 문구는 남지 않는다');
+  assert.equal(findAllByClass(body, 'report-notes-retry').length, 0, '다시 시도 버튼도 남지 않는다');
+  const bodyText = text(body);
+  assert.ok(bodyText.includes('이야기를 잘 이어 갔어요.'), '총평');
+  assert.ok(bodyText.includes('잘한 것'));
+  assert.ok(bodyText.includes('The weather was really good.'));
+  assert.ok(bodyText.includes('날씨를 자연스럽게 말했어요.'));
+  assert.ok(bodyText.includes('지난 일을 말할 때 과거형을 먼저'), '다음엔');
+  const rule = findByClass(body, 'fix-rule');
+  assert.ok(text(rule).includes('지난 일은 동사를 과거형으로'), '규칙 자리도 다시 채워진다');
+});
+
 test('the old 외워둘 표현 card is gone', () => {
   resetDom();
   session.renderReport({ ...REPORT, expressions: ['하나', '둘'] });

@@ -1103,19 +1103,27 @@ export function renderReport(data) {
   // go up now, holding a skeleton's worth of room, so filling them in later
   // does not push the sentences (or anything below them) down the page.
   const summaryCard = pendingCard('총평', 'report-summary', 3);
-  const repeatedCard = pendingCard('이번에 되풀이된 것', 'report-repeated', 2);
-  body.append(summaryCard, repeatedCard);
+  body.append(summaryCard);
   const hasSentenceCard = Boolean(s.sentences && s.sentences.length);
   let ruleSlots = [];
+  let sentenceCardEl = null;
   if (hasSentenceCard) {
     const built = sentenceCard(s.sentences);
     body.append(built.el);
     ruleSlots = built.rules;
+    sentenceCardEl = built.el;
   }
-  const goodCard = pendingCard('잘한 것', 'report-good', 2);
-  const nextCard = pendingCard('다음엔 이것을', 'report-next', 1);
-  body.append(goodCard, nextCard);
-  notesSlots = { summary: summaryCard, repeated: repeatedCard, good: goodCard, next: nextCard, rules: ruleSlots };
+  // mountNotesCards is the one place 되풀이된 것/잘한 것/다음엔 이것을 get built
+  // and placed -- a failed .../report/notes tears these three down (below,
+  // reportNotesFailed) since there is nothing left for them to show, and a
+  // retry calls this same function again to put them back. Using the same
+  // function for "first draw" and "after a retry" means the two can't drift
+  // into looking different.
+  const { repeated: repeatedCard, good: goodCard, next: nextCard } = mountNotesCards(summaryCard, sentenceCardEl);
+  notesSlots = {
+    summary: summaryCard, repeated: repeatedCard, good: goodCard, next: nextCard,
+    rules: ruleSlots, sentenceCardEl,
+  };
   notesToken += 1;
   // 지금 연 리포트가 어느 세션의 것인지: data.session_id로만 안다.
   // state.sessionId는 "지금 진행 중인 세션"이라 마이페이지에서 다시 연 리포트에는
@@ -1451,16 +1459,46 @@ function fixBlock(label, body, cls) {
 /* 규칙 자리 예약: 컨테이너 자체가 펄스하는 스켈레톤(.skeleton)이고, 그 안의
    세 줄(규칙 1 + 예문 2)은 높이만 잡아 둔다. fillReportNotes가 규칙이
    도착하면 이 노드를 그대로 다시 채운다 -- 새 노드로 바꿔치기하지 않아서
-   카드 안에서 자리가 움직이지 않는다. */
+   카드 안에서 자리가 움직이지 않는다. 이 노드 자체는 문장이 살아 있는 한
+   지워지지 않는다(실패해도, kind가 null이어도 -- emptyRuleSlot이 비울 뿐):
+   dom-shim에는 insertBefore가 없어 "왜"와 "이렇게도" 사이 자리에 다시 끼워
+   넣을 방법이 없고, 애초에 그럴 필요도 없다 -- 자리를 지우지 않고 내용만
+   비웠다 채웠다 하면 된다. */
 function ruleSlot() {
   const box = document.createElement('div');
-  box.className = 'fix-rule skeleton';
-  for (let i = 0; i < 3; i++) {
+  resetRuleSlot(box);
+  return box;
+}
+
+// 규칙 자리를 스켈레톤으로 (되)돌린다 -- 처음 만들 때(ruleSlot)와, 실패한 뒤
+// 다시 시도할 때(retryReportNotes) 모두 여기를 거친다.
+function resetRuleSlot(slot) {
+  slot.className = 'fix-rule skeleton';
+  slot.replaceChildren(...skeletonLines(3));
+}
+
+// 채울 것이 없다 -- kind가 null이거나(그 문장은 모델 답이 못 쓸 모양으로
+// 왔다는 뜻) 요청 자체가 실패했다. 스켈레톤을 벗기고 비워 둔다: 스켈레톤은
+// "곧 온다"는 뜻인데, 이 경우 둘 다 다시는 안 온다(kind는 이 세션이 끝날
+// 때까지, 실패는 다시 시도를 누르기 전까지) -- 켜 둔 채로 두면 화면이 아직도
+// 뭔가를 기다리는 척하는 것이 된다. 자리 자체는 지우지 않는다(위 ruleSlot
+// 주석과 같은 이유) -- CSS의 .fix-rule:empty가 빈 자리의 마진까지 접어서,
+// 아무 공간도 차지하지 않는다.
+function emptyRuleSlot(slot) {
+  slot.className = 'fix-rule';
+  slot.replaceChildren();
+}
+
+// 스켈레톤 줄 n개. pendingCard와 (총평을 다시 스켈레톤으로 되돌리는)
+// retryReportNotes가 함께 쓴다.
+function skeletonLines(n) {
+  const lines = [];
+  for (let i = 0; i < n; i++) {
     const line = document.createElement('span');
     line.className = 'skeleton-line';
-    box.append(line);
+    lines.push(line);
   }
-  return box;
+  return lines;
 }
 
 /* 총평/이번에 되풀이된 것/잘한 것/다음엔 이것을이 쓰는 자리 예약 카드.
@@ -1476,13 +1514,27 @@ function pendingCard(title, cls, lines) {
   card.append(heading);
   const skel = document.createElement('div');
   skel.className = 'report-card-skeleton skeleton';
-  for (let i = 0; i < lines; i++) {
-    const line = document.createElement('span');
-    line.className = 'skeleton-line';
-    skel.append(line);
-  }
+  skel.append(...skeletonLines(lines));
   card.append(skel);
   return card;
+}
+
+/* 되풀이된 것/잘한 것/다음엔 이것을 세 카드를 만들어 자리에 끼운다.
+   renderReport가 리포트를 처음 그릴 때, 그리고 실패한 뒤 다시 시도가 이
+   셋을 통째로 지웠다가 되살릴 때(retryReportNotes) 모두 이 함수 하나를
+   쓴다 -- 두 경우가 서로 다르게 생길 일이 없다. `.after()`만 쓰는 것은
+   dom-shim에 insertBefore가 없어서다: anchor(총평) 뒤에 되풀이된 것을,
+   그 다음 문장 카드(있다면, 아니면 되풀이된 것) 뒤에 잘한 것을, 그 뒤에
+   다음엔을 끼우면 문장 카드가 있든 없든 순서는 늘 총평 · 되풀이된 것 ·
+   [문장] · 잘한 것 · 다음엔이다. */
+function mountNotesCards(anchor, sentenceCardEl) {
+  const repeated = pendingCard('이번에 되풀이된 것', 'report-repeated', 2);
+  const good = pendingCard('잘한 것', 'report-good', 2);
+  const next = pendingCard('다음엔 이것을', 'report-next', 1);
+  anchor.after(repeated);
+  (sentenceCardEl || repeated).after(good);
+  good.after(next);
+  return { repeated, good, next };
 }
 
 /* 자리를 채운다(테스트가 직접 부를 수 있게 export). 채울 것이 없는 자리는
@@ -1553,10 +1605,10 @@ function fillRepeatedCard(card, items) {
 
 // kind가 null이면 그 문장은 모델 답이 못 쓸 모양으로 왔다는 뜻(app/api.py의
 // notes.kind()) -- 규칙 없이 카드의 나머지(내 말/고친 문장/왜/이렇게도)는
-// 그대로 둔 채 이 자리만 지운다.
+// 그대로 둔 채 이 자리만 비운다(emptyRuleSlot -- 지우지는 않는다, 위 ruleSlot
+// 주석 참고).
 function fillRuleSlot(slot, kind) {
-  if (!slot.parentNode) return; // 이미 지워졌다(예: 재시도 두 번)
-  if (!kind) { slot.remove(); return; }
+  if (!kind) { emptyRuleSlot(slot); return; }
   slot.className = 'fix-rule';
   slot.replaceChildren();
   if (kind.name) {
@@ -1577,16 +1629,23 @@ function fillRuleSlot(slot, kind) {
   }
 }
 
-/* GET .../report/notes가 실패했을 때(모델이 답을 못 만들었을 때 503). 문장
-   카드는 대화 중에 이미 저장된 것이라 손대지 않고 그대로 둔다 -- 실패한 것은
-   두 번째 요청뿐이다. 총평 한 자리에만 실패를 알리고 다시 시도 버튼을 둔다:
-   되풀이된 것/잘한 것/다음엔·규칙 자리는 스켈레톤인 채로 두었다가, 다시
-   시도가 성공하면 fillReportNotes가 그대로(지웠다 되살리지 않고) 채운다 --
-   네 자리를 각각 지웠다 되살리는 것보다 간단하고, 실패했다는 사실은 총평
-   자리의 문구와 버튼만으로 충분히 전해진다. */
+/* GET .../report/notes가 실패했을 때(모델이 답을 못 만들었을 때 503).
+   스켈레톤은 "곧 온다"는 뜻인데, 실패하고 나면 다시 시도를 누르기 전까지는
+   아무것도 오지 않는다 -- 켜 둔 채로 두면 화면이 아직도 기다리는 척하는
+   것이고, 그것은 빈 채로 두는 것보다 나쁘다(들은 그대로다). 그래서
+   되풀이된 것/잘한 것/다음엔은 채울 것도, 채워질 전망도 없으니 통째로
+   지우고, 문장마다의 규칙 자리도 스켈레톤을 벗겨 비워 둔다. 문장 카드
+   자체(내 말/고친 문장/왜/이렇게도)는 대화 중에 이미 저장된 것이라 손대지
+   않는다 -- 이 화면이 모델이 죽어서 잃는 것은 규칙과 총평/되풀이된 것/잘한
+   것/다음엔뿐, 리포트 전체가 아니다. 실패는 총평 한 자리에만 적고 다시
+   시도 버튼을 둔다. */
 export function reportNotesFailed() {
   if (!notesSlots) return;
   setShown($('report-notes-status'), false);
+  notesSlots.repeated.remove();
+  notesSlots.good.remove();
+  notesSlots.next.remove();
+  for (const slot of notesSlots.rules) emptyRuleSlot(slot);
   const card = notesSlots.summary;
   card.replaceChildren(card.children[0]);
   const msg = document.createElement('p');
@@ -1596,8 +1655,30 @@ export function reportNotesFailed() {
   retry.type = 'button';
   retry.className = 'report-notes-retry';
   retry.textContent = '다시 시도';
-  retry.addEventListener('click', () => loadReportNotes(notesSessionId, notesToken));
+  retry.addEventListener('click', retryReportNotes);
   card.append(msg, retry);
+}
+
+/* 다시 시도: 총평을 다시 스켈레톤으로 되돌리고(실패 문구·버튼을 지운다),
+   실패했을 때 지웠던 세 카드를 mountNotesCards로 되살리고, 문장마다의
+   규칙 자리도 다시 스켈레톤으로 되돌린 뒤, 두 번째 요청을 다시 보낸다.
+   renderReport가 리포트를 처음 그릴 때와 완전히 같은 모양으로 되돌아가는
+   것이 핵심이다 -- 다시 연 화면이 새로 연 화면과 다르게 생기면, 그 자체가
+   또 하나의 "이 화면이 뭘 하고 있는지" 거짓말이다. */
+function retryReportNotes() {
+  if (!notesSlots) return;
+  const card = notesSlots.summary;
+  card.replaceChildren(card.children[0]);
+  const skel = document.createElement('div');
+  skel.className = 'report-card-skeleton skeleton';
+  skel.append(...skeletonLines(3));
+  card.append(skel);
+  const mounted = mountNotesCards(card, notesSlots.sentenceCardEl);
+  notesSlots.repeated = mounted.repeated;
+  notesSlots.good = mounted.good;
+  notesSlots.next = mounted.next;
+  for (const slot of notesSlots.rules) resetRuleSlot(slot);
+  loadReportNotes(notesSessionId, notesToken);
 }
 
 /* 두 번째 요청. #report-notes-status(하단 index.html)가 기다리는 동안만
