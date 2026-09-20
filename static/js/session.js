@@ -993,9 +993,15 @@ export async function endSession() {
   // Nothing from the session plays on into the report (shadowing's native
   // clip, a bot reply still talking).
   stopPlayback();
-  // Visible from the first frame: the report takes the local model 10-20s,
-  // and a screen that does not change reads as a button that did nothing.
-  $('report-wait').hidden = false;
+  // Visible from the first frame: a shadowing session's /end still does real
+  // work (the hard lines, tomorrow's review queue), and a screen that does
+  // not change reads as a button that did nothing. A conversation session's
+  // /end no longer calls the model at all (Task 5) -- it answers in stats
+  // alone, so showing this full-page card for it would just flash on and
+  // off. #report-wait itself stays in the markup: 1분 말하기 and shadowing
+  // still use it (shadowing right here; 1분 말하기 through its own
+  // #timed-end-status in timed.js).
+  if (state.shadowing) $('report-wait').hidden = false;
   $('btn-end').textContent = '리포트 만드는 중…';
   // A transcription still in flight must not post a turn into a session that
   // is ending. The pending turn is also returned to idle, or the next session
@@ -1025,6 +1031,19 @@ export async function endSession() {
     $('btn-end').textContent = '세션 끝내기';
   }
 }
+
+// Task 6: the four reserved cards (총평/이번에 되풀이된 것/잘한 것/다음엔 이것을)
+// and each sentence's rule slot (.fix-rule) a report currently open holds --
+// set once per renderReport call, read by fillReportNotes/reportNotesFailed,
+// neither of which is nested inside renderReport (a test calls them directly,
+// and loadReportNotes calls them again later, after renderReport has already
+// returned). notesToken guards a report that closes (or reopens on a
+// different session) while its own notes request is still in flight -- the
+// same stale-response idea as mypage.js's loadToken/coachCall, just for one
+// screen instead of a whole page.
+let notesSlots = null;
+let notesToken = 0;
+let notesSessionId = null;
 
 /* The report is what the learner is left with when the session ends, so it is
    laid out rather than dumped. The counts come from code and are exact; the
@@ -1075,21 +1094,35 @@ export function renderReport(data) {
 
   const body = $('report-body');
   body.replaceChildren();
-  body.append(reportCard('총평', [data.summary]));
-  const hasWeakPoints = Boolean(data.weak_points && data.weak_points.length);
-  if (hasWeakPoints) body.append(reportCard('부족한 부분', data.weak_points));
-  if (data.expressions && data.expressions.length) {
-    body.append(reportCard('외워둘 표현', data.expressions));
-  }
-  if (data.next_focus) body.append(reportCard('다음엔 이것을', [data.next_focus]));
+  // Task 5: /end no longer calls the model, so summary/weak_points/next_focus
+  // arrive here empty and 외워둘 표현 (data.expressions) doesn't exist in the
+  // new response shape at all -- both are gone. What the learner sees at once
+  // is the sentences themselves (said/fixed/왜/이렇게도 were all stored while
+  // they were still talking). 총평·이번에 되풀이된 것·잘한 것·다음엔 이것을
+  // come from a second, slower request (GET .../report/notes) -- their cards
+  // go up now, holding a skeleton's worth of room, so filling them in later
+  // does not push the sentences (or anything below them) down the page.
+  const summaryCard = pendingCard('총평', 'report-summary', 3);
+  const repeatedCard = pendingCard('이번에 되풀이된 것', 'report-repeated', 2);
+  body.append(summaryCard, repeatedCard);
   const hasSentenceCard = Boolean(s.sentences && s.sentences.length);
-  if (hasSentenceCard) body.append(sentenceCard(s.sentences));
-  // s.wrong counts every ok===0 turn, but weak_points can come back empty and
-  // sentences requires a non-empty `fixed` -- so a wrong count with neither
-  // card rendered would otherwise claim mistakes no card ever explains.
-  if (s.wrong > 0 && !hasWeakPoints && !hasSentenceCard) {
-    body.append(reportCard('부족한 부분', ['고칠 곳이 있었지만 자세한 내용을 만들지 못했습니다.']));
+  let ruleSlots = [];
+  if (hasSentenceCard) {
+    const built = sentenceCard(s.sentences);
+    body.append(built.el);
+    ruleSlots = built.rules;
   }
+  const goodCard = pendingCard('잘한 것', 'report-good', 2);
+  const nextCard = pendingCard('다음엔 이것을', 'report-next', 1);
+  body.append(goodCard, nextCard);
+  notesSlots = { summary: summaryCard, repeated: repeatedCard, good: goodCard, next: nextCard, rules: ruleSlots };
+  notesToken += 1;
+  // 지금 연 리포트가 어느 세션의 것인지: data.session_id로만 안다.
+  // state.sessionId는 "지금 진행 중인 세션"이라 마이페이지에서 다시 연 리포트에는
+  // 아무 의미가 없다 -- state.mode를 안 쓰는 것과 같은 이유(위 주석 참고).
+  notesSessionId = data.session_id;
+  if (data.notes) fillReportNotes(data.notes);
+  else if (data.notes_pending) loadReportNotes(data.session_id, notesToken);
 
   $('rep-turns').textContent = s.turns ?? 0;
   $('rep-turns-label').textContent = '턴';
@@ -1349,21 +1382,15 @@ function plain(text) {
   return span;
 }
 
-function reportCard(title, items) {
-  const card = document.createElement('section');
-  card.className = 'report-card';
-  const heading = document.createElement('p');
-  heading.className = 'label';
-  heading.textContent = title;
-  card.append(heading);
-  for (const item of items) {
-    const p = document.createElement('p');
-    p.textContent = item;
-    card.append(p);
-  }
-  return card;
-}
+/* 문장 하나가 곧 한 번의 배움이다. 왼쪽(.fix-mine)은 학습자가 한 말과 고친
+   문장, 오른쪽(.fix-learn)은 배울 것 -- 왜 틀렸는지, 규칙과 예문, 이렇게도
+   말할 수 있다. 왜와 이렇게도는 대화 중에 이미 만들어 저장해 둔 것이라
+   리포트가 뜨는 순간 차 있고, 규칙만 자리를 잡아 둔 채 두 번째 요청(.../report/
+   notes)을 기다린다 -- 그 요청이 채울 자리는 fillReportNotes가 순서대로 찾을
+   수 있게 반환값에 함께 담는다(notesSlots.rules).
 
+   학습자가 한 말에 줄을 긋지 않는다: 1분 말하기가 이미 긋지 않고, 틀린 말을
+   지워야 할 것으로 보이게 하는 것이 이 화면이 하려는 일이 아니다. */
 function sentenceCard(sentences) {
   const card = document.createElement('section');
   card.className = 'report-card';
@@ -1371,17 +1398,223 @@ function sentenceCard(sentences) {
   heading.className = 'label';
   heading.textContent = '다시 말해볼 문장';
   card.append(heading);
+  const rules = [];
   for (const s of sentences) {
     const row = document.createElement('div');
     row.className = 'fix-row';
-    const said = document.createElement('p');
-    said.className = 'said';
-    said.textContent = s.said;
-    const fixed = document.createElement('p');
-    fixed.className = 'fixed';
-    fixed.textContent = s.fixed;
-    row.append(said, fixed);
+
+    const mine = document.createElement('div');
+    mine.className = 'fix-mine';
+    mine.append(fixBlock('내 말', s.said, 'said'), fixBlock('고친 문장', s.fixed, 'fixed'));
+
+    const learn = document.createElement('div');
+    learn.className = 'fix-learn';
+    if (s.tag && s.tag !== '없음') {
+      const tag = document.createElement('p');
+      tag.className = 'fix-tag';
+      tag.textContent = s.tag;
+      learn.append(tag);
+    }
+    if (s.correction) learn.append(fixBlock('왜', s.correction, 'fix-why'));
+    // 규칙은 두 번째 요청에서 온다. 세 줄(규칙 1 + 예문 2) 자리를 미리 잡아 두어
+    // 채워질 때 아래(이렇게도, 그리고 이 카드 다음 카드들)가 밀리지 않는다.
+    const rule = ruleSlot();
+    rules.push(rule);
+    learn.append(rule);
+    if (s.suggestion) learn.append(fixBlock('이렇게도', s.suggestion, 'fix-also'));
+
+    row.append(mine, learn);
     card.append(row);
   }
+  return { el: card, rules };
+}
+
+/* 라벨 + 문장 한 칸. 위 labelled(text)는 인라인 라벨 하나만 만드는 헬퍼라
+   (쉐도잉/1분 말하기 리포트가 이미 그 모양으로 쓰고 있다) 이름을 나눴다 --
+   여기 쓰이는 모양은 라벨과 문장이 각자 제 줄을 갖는 블록이다. */
+function fixBlock(label, body, cls) {
+  const box = document.createElement('div');
+  box.className = cls;
+  // fix-label, not .label: .fix-row .label (components.css) already styles
+  // the inline label shadow/timed's labelled()+plain() pairs use (내 말
+  // banana, one line) -- this one is its own line above the sentence, a
+  // different shape, so it gets its own class rather than fighting that rule.
+  const head = document.createElement('p');
+  head.className = 'fix-label';
+  head.textContent = label;
+  const text = document.createElement('p');
+  text.textContent = body;
+  box.append(head, text);
+  return box;
+}
+
+/* 규칙 자리 예약: 컨테이너 자체가 펄스하는 스켈레톤(.skeleton)이고, 그 안의
+   세 줄(규칙 1 + 예문 2)은 높이만 잡아 둔다. fillReportNotes가 규칙이
+   도착하면 이 노드를 그대로 다시 채운다 -- 새 노드로 바꿔치기하지 않아서
+   카드 안에서 자리가 움직이지 않는다. */
+function ruleSlot() {
+  const box = document.createElement('div');
+  box.className = 'fix-rule skeleton';
+  for (let i = 0; i < 3; i++) {
+    const line = document.createElement('span');
+    line.className = 'skeleton-line';
+    box.append(line);
+  }
+  return box;
+}
+
+/* 총평/이번에 되풀이된 것/잘한 것/다음엔 이것을이 쓰는 자리 예약 카드.
+   라벨은 처음부터 확정이니 그대로 두고, 아래에 스켈레톤 줄만큼 자리를
+   잡는다. fillReportNotes/reportNotesFailed가 이 카드를 찾을 수 있도록
+   `cls`를 report-card에 덧붙인다(report-summary 등). */
+function pendingCard(title, cls, lines) {
+  const card = document.createElement('section');
+  card.className = `report-card ${cls}`;
+  const heading = document.createElement('p');
+  heading.className = 'label';
+  heading.textContent = title;
+  card.append(heading);
+  const skel = document.createElement('div');
+  skel.className = 'report-card-skeleton skeleton';
+  for (let i = 0; i < lines; i++) {
+    const line = document.createElement('span');
+    line.className = 'skeleton-line';
+    skel.append(line);
+  }
+  card.append(skel);
   return card;
+}
+
+/* 자리를 채운다(테스트가 직접 부를 수 있게 export). 채울 것이 없는 자리는
+   빈 껍데기로 남기지 않고 지운다 -- 라벨만 있고 아래는 아무것도 없는 카드는
+   "만들다 만" 것처럼 보인다. loadReportNotes(성공)와 마이페이지에서 다시 연
+   리포트(data.notes가 이미 있는 경우) 둘 다 이 함수 하나로 채운다. */
+export function fillReportNotes(notes) {
+  if (!notesSlots) return; // 리포트가 이미 닫혔거나 다른 세션의 것으로 바뀌었다
+  fillTextCard(notesSlots.summary, notes.summary);
+  fillGoodCard(notesSlots.good, notes.good || []);
+  fillRepeatedCard(notesSlots.repeated, notes.repeated || []);
+  fillTextCard(notesSlots.next, notes.next);
+  const kinds = notes.kinds || [];
+  notesSlots.rules.forEach((slot, i) => fillRuleSlot(slot, kinds[i]));
+}
+
+// 스켈레톤을 지우고 라벨만 남긴 뒤, 텍스트가 있으면 한 줄 붙인다. 없으면
+// (총평/다음엔 이것을이 모델에게서 빈 문자열로 왔다는 뜻) 카드째 지운다.
+function fillTextCard(card, text) {
+  card.replaceChildren(card.children[0]);
+  if (!text) { card.remove(); return; }
+  const p = document.createElement('p');
+  p.textContent = text;
+  card.append(p);
+}
+
+function fillGoodCard(card, items) {
+  if (!items.length) { card.remove(); return; }
+  card.replaceChildren(card.children[0]);
+  for (const g of items) {
+    const row = document.createElement('div');
+    row.className = 'good-row';
+    const said = document.createElement('p');
+    said.className = 'good-said';
+    said.textContent = g.said;
+    row.append(said);
+    if (g.why) {
+      const why = document.createElement('p');
+      why.className = 'hint';
+      why.textContent = g.why;
+      row.append(why);
+    }
+    card.append(row);
+  }
+}
+
+// repeated는 tags에서 2번 이상 나온 것만 이미 걸러져 온다(app/api.py) --
+// 여기서는 다시 세지 않고 받은 그대로 그린다.
+function fillRepeatedCard(card, items) {
+  if (!items.length) { card.remove(); return; }
+  card.replaceChildren(card.children[0]);
+  for (const r of items) {
+    const row = document.createElement('div');
+    row.className = 'repeated-row';
+    const head = document.createElement('p');
+    head.className = 'repeated-head';
+    head.textContent = `${r.tag} ${r.count}회`;
+    row.append(head);
+    if (r.rule) {
+      const rule = document.createElement('p');
+      rule.className = 'hint';
+      rule.textContent = r.rule;
+      row.append(rule);
+    }
+    card.append(row);
+  }
+}
+
+// kind가 null이면 그 문장은 모델 답이 못 쓸 모양으로 왔다는 뜻(app/api.py의
+// notes.kind()) -- 규칙 없이 카드의 나머지(내 말/고친 문장/왜/이렇게도)는
+// 그대로 둔 채 이 자리만 지운다.
+function fillRuleSlot(slot, kind) {
+  if (!slot.parentNode) return; // 이미 지워졌다(예: 재시도 두 번)
+  if (!kind) { slot.remove(); return; }
+  slot.className = 'fix-rule';
+  slot.replaceChildren();
+  if (kind.name) {
+    const name = document.createElement('p');
+    name.className = 'rule-name';
+    name.textContent = kind.name;
+    slot.append(name);
+  }
+  const rule = document.createElement('p');
+  rule.className = 'rule-text';
+  rule.textContent = kind.rule;
+  slot.append(rule);
+  for (const ex of kind.examples || []) {
+    const p = document.createElement('p');
+    p.className = 'rule-ex';
+    p.textContent = ex;
+    slot.append(p);
+  }
+}
+
+/* GET .../report/notes가 실패했을 때(모델이 답을 못 만들었을 때 503). 문장
+   카드는 대화 중에 이미 저장된 것이라 손대지 않고 그대로 둔다 -- 실패한 것은
+   두 번째 요청뿐이다. 총평 한 자리에만 실패를 알리고 다시 시도 버튼을 둔다:
+   되풀이된 것/잘한 것/다음엔·규칙 자리는 스켈레톤인 채로 두었다가, 다시
+   시도가 성공하면 fillReportNotes가 그대로(지웠다 되살리지 않고) 채운다 --
+   네 자리를 각각 지웠다 되살리는 것보다 간단하고, 실패했다는 사실은 총평
+   자리의 문구와 버튼만으로 충분히 전해진다. */
+export function reportNotesFailed() {
+  if (!notesSlots) return;
+  setShown($('report-notes-status'), false);
+  const card = notesSlots.summary;
+  card.replaceChildren(card.children[0]);
+  const msg = document.createElement('p');
+  msg.className = 'report-notes-fail';
+  msg.textContent = '설명을 붙이지 못했어요';
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'report-notes-retry';
+  retry.textContent = '다시 시도';
+  retry.addEventListener('click', () => loadReportNotes(notesSessionId, notesToken));
+  card.append(msg, retry);
+}
+
+/* 두 번째 요청. #report-notes-status(하단 index.html)가 기다리는 동안만
+   보인다 -- R5처럼 자리는 늘 있고 fade + is-invisible로만 접힌다.
+   `token`은 renderReport가 매번 새로 매기는 값과 비교해, 이 리포트가 닫히고
+   (또는 다른 세션의 리포트가 열리고) 나서 늦게 돌아온 응답이 그 새 화면을
+   건드리지 않게 막는다(mypage.js의 loadToken/coachCall과 같은 생각). */
+async function loadReportNotes(sessionId, token) {
+  setShown($('report-notes-status'), true);
+  try {
+    const notes = await getJSON(`/sessions/${sessionId}/report/notes`);
+    if (token !== notesToken) return;
+    fillReportNotes(notes);
+  } catch {
+    if (token !== notesToken) return;
+    reportNotesFailed();
+  } finally {
+    if (token === notesToken) setShown($('report-notes-status'), false);
+  }
 }

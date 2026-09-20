@@ -932,27 +932,6 @@ function pendingEnd() {
   return (response) => finish(response);
 }
 
-test('while the report is being written the learner sees that it is', async () => {
-  resetDom();
-  router.register('session', 'session');
-  router.register('report', 'report');
-  state.mode = 'free';
-  state.sessionId = 9;
-  const finish = pendingEnd();
-  // dom-shim does not read index.html's hidden attribute; start from the real first state.
-  $('report-wait').hidden = true;
-
-  const ending = endSession();
-  assert.equal($('report-wait').hidden, false, '리포트를 만드는 동안 표시가 보여야 한다');
-  assert.equal($('btn-end').textContent, '리포트 만드는 중…');
-
-  finish(jsonResponse({ summary: '요약', weak_points: [], expressions: [], next_focus: '',
-    stats: { turns: 2, wrong: 0, ungraded: 0, sentences: [] } }));
-  await ending;
-  assert.equal($('report-wait').hidden, true);
-  assert.equal($('btn-end').textContent, '세션 끝내기');
-});
-
 test('a failed report takes the waiting card down and says so', async () => {
   resetDom();
   router.register('session', 'session');
@@ -1414,4 +1393,214 @@ test('startHealthPoll re-polls every 30s so a recovered/failed service updates w
     session.healthClock.every = realEvery;
     session.healthClock.cancel = realCancel;
   }
+});
+
+/* Task 6 -- the report opens with no model call (Task 5): the stats/sentences
+ * in `/end`'s response already carry the 왜/이렇게도 stored while the learner
+ * was talking, and the rest (총평/규칙/잘한 것/다음엔/되풀이된 것) is a second,
+ * slower request. `notes_pending: false` below keeps these fixtures from
+ * firing that second request -- the tests that care about it stub fetch and
+ * drive it explicitly further down; the rest just exercise fillReportNotes/
+ * reportNotesFailed directly, the way the module exports them for this. */
+const REPORT = {
+  stats: {
+    turns: 4, wrong: 1, ungraded: 0, minutes: 6,
+    tags: { 시제: 1 },
+    sentences: [{
+      said: 'Last weekend I go to Busan.',
+      fixed: 'Last weekend, I went to Busan.',
+      tag: '시제',
+      correction: '지난 주말 일이니 과거형 went 를 씁니다.',
+      suggestion: 'I took the KTX down to Busan last weekend.',
+    }],
+    good: [{ said: 'The weather was really good.' }],
+  },
+  summary: '', weak_points: [], next_focus: '', notes_pending: false, session_id: 42,
+};
+
+const NOTES = {
+  summary: '이야기를 잘 이어 갔어요.',
+  next: '지난 일을 말할 때 과거형을 먼저 떠올려 보세요.',
+  good: [{ said: 'The weather was really good.', why: '날씨를 자연스럽게 말했어요.' }],
+  kinds: [{ name: '지난 일을 현재형으로 말함',
+            rule: '지난 일은 동사를 과거형으로. go → went, eat → ate',
+            examples: ['Last weekend I went to Busan.', 'I ate lunch at noon.'] }],
+  repeated: [],
+};
+
+test('the sentence card shows my words, the fix, why, and what to say instead', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  const row = findByClass($('report-body'), 'fix-row');
+  const rowText = text(row);
+  assert.ok(rowText.includes('Last weekend I go to Busan.'));
+  assert.ok(rowText.includes('Last weekend, I went to Busan.'));
+  assert.ok(rowText.includes('지난 주말 일이니 과거형 went 를 씁니다.'));
+  assert.ok(rowText.includes('I took the KTX down to Busan last weekend.'));
+});
+
+test('the learner’s own words are never struck through', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  const row = findByClass($('report-body'), 'fix-row');
+  const said = findByClass(row, 'said');
+  assert.ok(!/line-through/.test(said.getAttribute('style') || ''));
+  assert.ok(!said.className.includes('strike'));
+});
+
+test('a sentence with no stored explanation draws no empty rows', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, stats: { ...REPORT.stats,
+    sentences: [{ ...REPORT.stats.sentences[0], correction: '', suggestion: '' }] } });
+  const row = findByClass($('report-body'), 'fix-row');
+  assert.equal(findAllByClass(row, 'fix-why').length, 0);
+  assert.equal(findAllByClass(row, 'fix-also').length, 0);
+});
+
+test('the rule slot holds its place before the notes land, and does not move after', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  const row = findByClass($('report-body'), 'fix-row');
+  const slot = findByClass(row, 'fix-rule');
+  assert.ok(slot, '규칙 자리는 처음부터 있다');
+  assert.ok(slot.className.includes('skeleton'));
+  const lines = findAllByClass(slot, 'skeleton-line').length;
+  assert.equal(lines, 3, '규칙 1줄 + 예문 2줄');
+  session.fillReportNotes(NOTES);
+  assert.ok(!slot.className.includes('skeleton'));
+  assert.ok(text(slot).includes('지난 일은 동사를 과거형으로'));
+  assert.ok(text(slot).includes('I ate lunch at noon.'));
+});
+
+test('the summary, what went well and what is next arrive with the notes', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  session.fillReportNotes(NOTES);
+  const body = text($('report-body'));
+  assert.ok(body.includes('이야기를 잘 이어 갔어요.'));
+  assert.ok(body.includes('잘한 것'));
+  assert.ok(body.includes('The weather was really good.'));
+  assert.ok(body.includes('날씨를 자연스럽게 말했어요.'));
+  assert.ok(body.includes('지난 일을 말할 때 과거형을 먼저'));
+});
+
+test('nothing worth praising leaves no empty card', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  session.fillReportNotes({ ...NOTES, good: [] });
+  assert.equal(findAllByClass($('report-body'), 'report-good').length, 0);
+});
+
+test('a repeated tag is named with its count and its rule', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, stats: { ...REPORT.stats, tags: { 시제: 3 } } });
+  session.fillReportNotes({ ...NOTES,
+    repeated: [{ tag: '시제', count: 3, rule: '지난 일은 동사를 과거형으로.' }] });
+  const card = findByClass($('report-body'), 'report-repeated');
+  const cardText = text(card);
+  assert.ok(cardText.includes('시제'));
+  assert.ok(cardText.includes('3회'));
+  assert.ok(cardText.includes('지난 일은 동사를 과거형으로.'));
+});
+
+test('a failed note leaves the sentences and offers another go', () => {
+  resetDom();
+  session.renderReport(REPORT);
+  session.reportNotesFailed();
+  const body = text($('report-body'));
+  assert.ok(body.includes('설명을 붙이지 못했어요'));
+  assert.ok(body.includes('지난 주말 일이니 과거형 went 를 씁니다.'), '앞부분은 남는다');
+  assert.ok(findByClass($('report-body'), 'report-notes-retry'));
+});
+
+test('the old 외워둘 표현 card is gone', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, expressions: ['하나', '둘'] });
+  assert.ok(!text($('report-body')).includes('외워둘 표현'));
+});
+
+/* The two tests above drive fillReportNotes/reportNotesFailed directly --
+ * these two drive the real wiring (`notes_pending: true` + a stubbed fetch),
+ * so a break in loadReportNotes itself (wrong URL, never called, status line
+ * never toggled) has a test that catches it too. */
+test('a pending report asks for its own notes and fills the reserved slots when they arrive', async () => {
+  resetDom();
+  state.sessionId = 999; // some other session is "open" -- must not be asked for
+  const requestedUrls = [];
+  // renderReport also fires loadWeakPoints() (누적 약점, /stats/home) for a
+  // conversation report -- routing per URL, not just recording the last one,
+  // so that unrelated fetch racing this one can't hide a wrong URL here.
+  stubFetch(async (url) => { requestedUrls.push(url); return jsonResponse(NOTES); });
+  session.renderReport({ ...REPORT, notes_pending: true });
+  assert.equal($('report-notes-status').classList.contains('is-invisible'), false,
+    '기다리는 동안 안내가 보인다');
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(requestedUrls.includes('/api/sessions/42/report/notes'),
+    'data.session_id를 쓴다, state.sessionId가 아니라');
+  assert.ok(text($('report-body')).includes('이야기를 잘 이어 갔어요.'));
+  assert.equal($('report-notes-status').classList.contains('is-invisible'), true, '끝나면 다시 숨는다');
+});
+
+test('a failed notes fetch shows the retry offer and hides the waiting line', async () => {
+  resetDom();
+  stubFetch(async () => jsonResponse({ detail: 'model down' }, { ok: false, status: 503 }));
+  session.renderReport({ ...REPORT, notes_pending: true });
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(text($('report-body')).includes('설명을 붙이지 못했어요'));
+  assert.ok(findByClass($('report-body'), 'report-notes-retry'));
+  assert.equal($('report-notes-status').classList.contains('is-invisible'), true);
+});
+
+/* Task 6 -- endSession's full-page wait card (#report-wait) predates Task 5:
+ * /end used to run the model itself and take 10-20s, so the card was shown
+ * for every kind of session. A conversation session's /end no longer calls
+ * the model at all (Task 5) -- showing the card for it would just flash on
+ * and off, so it is gated on state.shadowing (still genuinely a multi-step
+ * finish: recordings, hard lines, tomorrow's review queue). #report-wait
+ * itself stays in the markup -- 1분 말하기 (its own #timed-end-status) and
+ * shadowing still use it. */
+test('a shadowing session still shows the full-page wait card while /end is in flight', async () => {
+  resetDom();
+  router.register('session', 'session');
+  router.register('report', 'report');
+  state.mode = 'script';
+  state.shadowing = true;
+  state.sessionId = 9;
+  const finish = pendingEnd();
+  $('report-wait').hidden = true;
+
+  const ending = endSession();
+  assert.equal($('report-wait').hidden, false, '쉐도잉은 여전히 덮개를 보여준다');
+  assert.equal($('btn-end').textContent, '리포트 만드는 중…');
+
+  finish(jsonResponse({
+    kind: 'shadow', stats: { turns: 1, minutes: 1 },
+    shadow: { lines: 1, done: 1, matched: 1, peeked: 0, hard: [] },
+  }));
+  await ending;
+  assert.equal($('report-wait').hidden, true);
+  assert.equal($('btn-end').textContent, '세션 끝내기');
+  state.shadowing = false; // 뒤에 오는 테스트가 이 값을 물려받지 않게 한다
+});
+
+test('a conversation session never shows the full-page wait card -- /end returns with no model call', async () => {
+  resetDom();
+  router.register('session', 'session');
+  router.register('report', 'report');
+  state.mode = 'free';
+  state.shadowing = false;
+  state.sessionId = 9;
+  const finish = pendingEnd();
+  $('report-wait').hidden = true;
+
+  const ending = endSession();
+  assert.equal($('report-wait').hidden, true, '대화 세션은 모델을 부르지 않아 기다릴 것이 없다');
+
+  finish(jsonResponse({ summary: '', weak_points: [], next_focus: '',
+    stats: { turns: 2, wrong: 0, ungraded: 0, sentences: [] } }));
+  await ending;
+  assert.equal($('report-wait').hidden, true);
+  assert.equal($('btn-end').textContent, '세션 끝내기');
 });
