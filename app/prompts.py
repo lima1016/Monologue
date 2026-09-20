@@ -6,7 +6,7 @@ Read aloud, that teaches the learner a register nobody actually speaks.
 """
 import json
 
-from app import config, leveltest
+from app import config, leveltest, notes
 
 LANGUAGE_NAMES = {"en": "English", "ja": "Japanese"}
 
@@ -472,6 +472,90 @@ def build_report_messages(language, transcript, stats) -> list[dict]:
     return [
         {"role": "system", "content": system},
         {"role": "user", "content": "\n".join(lines) + f"\n\n전체 대화록\n{transcript}"},
+    ]
+
+
+# 리포트는 두 번에 나눠 온다. 첫 요청은 모델을 부르지 않고 -- 내 말, 고친 문장,
+# 대화 중 저장해 둔 '왜' 와 '이렇게도' 는 이미 손에 있다 -- 이 프롬프트는 두 번째
+# 요청이 쓴다. 모델에게 남는 일은 다섯 가지뿐이다:
+#   kinds   틀린 문장이 그 태그의 어느 갈래인가. 숫자만. 규칙과 예문은 카탈로그에서
+#           온다 -- 모델에게 긴 설명을 시키면 초당 25~30토큰으로 느리고, 길어질수록
+#           한국어에서 이탈한다(실측: 중국어로 답했다).
+#   summary 이번 세션 총평.
+#   good    맞은 문장 중 좋았던 것. 번호로만 고르게 한다 -- 코치 한마디의
+#           example_no 와 같은 방식이라 하지 않은 말이 화면에 오를 수 없다.
+#   next    다음에 무엇을 연습할지.
+#   level   이 대화로 보아 학습자의 현재 레벨. 레벨 테스트를 아직 안 한 학습자는
+#           db.stable_level 이 최근 세션들의 level 값 최빈값으로 대신하므로, 이
+#           요청이 채워 두지 않으면 그 학습자는 한 레벨에 계속 머무른다.
+# 지시를 한국어로 쓰는 이유는 REPORT 프롬프트 때와 같다: 영어로 "한국어로 답하라"고
+# 하면 이 모델은 영어로 답한다.
+# Editing this string? Run pytest tests/test_report_quality.py -m engine
+REPORT_NOTES_SYSTEM = """\
+당신은 한국인 학생을 가르치는 한국어 원어민 교사입니다.
+당신이 말하고 쓰는 언어는 오직 한국어입니다. {lang}은(는) 설명하는 '대상'일 뿐입니다.
+
+학생이 방금 끝낸 {lang} 대화를 보고 다섯 가지를 답하세요.
+
+- kinds: 고친 문장마다 주어진 갈래 중 어느 것인지 번호 하나. 고친 문장이 나온 순서대로,
+  하나도 빠뜨리지 말고 같은 개수로 씁니다. 확신이 서지 않으면 가장 가까운 것을 고릅니다
+- summary: 이번 대화가 어땠는지 두세 문장. 잘한 것부터 말합니다. 숫자를 지어내지 않습니다
+- good: 맞은 문장 중 좋았던 것 최대 2개. no는 주어진 번호 그대로, why는 무엇이 좋았는지
+  한국어 한 문장(40자 이내). 주어진 번호 밖의 문장은 고르지 않습니다.
+  좋았다고 할 만한 것이 없으면 빈 배열입니다
+- next: 다음 대화에서 무엇을 연습할지 한 문장. 구체적으로
+- level: 이 대화를 보고 판단한 학생의 현재 레벨. beginner, intermediate, advanced 중 하나
+
+summary, why, next는 모두 한국어로 씁니다. {lang} 표현을 인용할 때만 따옴표 안에 그대로 씁니다.
+마크다운과 이모지는 쓰지 않습니다."""
+
+
+REPORT_NOTES_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "kinds": {"type": "array", "items": {"type": "integer"}},
+        "summary": {"type": "string"},
+        "good": {
+            "type": "array",
+            "items": {"type": "object",
+                      "properties": {"no": {"type": "integer"}, "why": {"type": "string"}},
+                      "required": ["no", "why"]},
+        },
+        "next": {"type": "string"},
+        "level": {"type": "string", "enum": list(config.LEVELS)},
+    },
+    "required": ["kinds", "summary", "good", "next", "level"],
+}
+
+
+def build_report_notes_messages(language, stats):
+    """두 번째 요청. 이미 저장된 correction/suggestion 은 **보내지 않는다** --
+    모델이 다시 쓸 필요가 없고, 보내면 그것을 베껴 쓰기만 한다."""
+    lang = KOREAN_LANGUAGE_NAMES[language]
+    lines = []
+
+    if stats.get("sentences"):
+        lines.append("고친 문장")
+        for i, s in enumerate(stats["sentences"], start=1):
+            lines.append(f"[{i}] 학생: {s['said']}")
+            lines.append(f"    고침: {s['fixed']}")
+            choice_line = notes.choices(language, s.get("tag"))
+            lines.append(f"    갈래({s.get('tag') or '없음'}): {choice_line or '없음'}")
+        lines.append("")
+
+    if stats.get("good"):
+        lines.append("맞은 문장")
+        for i, g in enumerate(stats["good"], start=1):
+            lines.append(f"[{i}] {g['said']}")
+        lines.append("")
+
+    ranked = sorted(stats.get("tags", {}).items(), key=lambda kv: -kv[1])
+    lines.append("이번 대화에서 고친 곳: "
+                 + (", ".join(f"{t} {n}회" for t, n in ranked) if ranked else "없음"))
+
+    return [
+        {"role": "system", "content": REPORT_NOTES_SYSTEM.format(lang=lang)},
+        {"role": "user", "content": "\n".join(lines)},
     ]
 
 
