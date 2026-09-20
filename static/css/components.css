@@ -304,6 +304,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 #report-counts { font-size: var(--text-sm); margin: var(--space-1) 0 var(--space-4); }
 
 .report-card {
+  /* Coordinator review round 4, fix B: defined here (an ancestor of both
+     the pendingCard skeleton and the filled .report-summary-text paragraph
+     -- they're siblings inside the same card, never one inside the other,
+     so the variable has to live above both to reach either), not on
+     .report-card-skeleton alone, so 총평's filled paragraph can read the
+     SAME line-height custom property its own skeleton reserves against
+     instead of carrying an independent literal 1.55em that could drift. */
+  --skel-line-h: 1.55em;
   background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-3);
@@ -402,7 +410,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
    카드(pendingCard)의 스켈레톤. 각 줄은 report-card-skeleton의 자식이라
    너비가 다 다르면 스켈레톤답게 들쭉날쭉해 보이지만, 높이만 예약하면 되므로
    폭은 고정으로 둔다. */
-.report-card-skeleton { --skel-line-h: 1.55em; display: flex; flex-direction: column; gap: 0; }
+.report-card-skeleton { display: flex; flex-direction: column; gap: 0; }
 /* 위 .fix-rule .skeleton-line과 같은 이유(round 3 fix 1): 칠하는 자리를
    안으로 접어서, 붙어 있는 줄들이 네모 하나가 아니라 줄들로 보이게 한다 --
    바깥 높이(자리 예약)는 그대로다. */
@@ -418,16 +426,17 @@ button:disabled { opacity: .45; cursor: not-allowed; }
    하나의 네모로 보인다. 컨테이너의 skeleton 클래스는 JS/테스트가 "아직
    채워지지 않았다"를 읽는 상태 표시로만 남고, 시각적으로는 꺼 둔다. */
 .fix-rule.skeleton, .report-card-skeleton.skeleton { background: none; animation: none; }
-/* Coordinator review, C2 + round 3 fix 2a: 총평은 문장 카드 위, 사라지지
-   않는 유일한 카드라 3줄 예약(위 .report-card-skeleton, 같은 1.55em)과
+/* Coordinator review, C2 + round 3 fix 2a + round 4 fix B: 총평은 문장
+   카드 위, 사라지지 않는 유일한 카드라 3줄 예약(위 .report-card-skeleton,
+   같은 --skel-line-h -- .report-card에서 정의해 둘 다 물려받는다)과
    정확히 같은 높이를 늘 유지해야 한다 -- 한 줄짜리 요약이 세 줄 스켈레톤
    자리에 들어오면서 문장 카드가 46.5px 튀어 오르던 것이 바로 이 규칙이
    없어서였다. line-clamp를 지원하지 않는 렌더러를 위한 고정 height도
    .rule-text와 같은 이유로 둔다: line-clamp만으로는 그 렌더러에서 문단이
    그대로 자라 버린다. */
 .report-card p.report-summary-text {
-  margin: 0; line-height: 1.55em;
-  min-height: calc(3 * 1.55em); height: calc(3 * 1.55em);
+  margin: 0; line-height: var(--skel-line-h);
+  min-height: calc(3 * var(--skel-line-h)); height: calc(3 * var(--skel-line-h));
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
   overflow: hidden;
 }

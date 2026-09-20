@@ -1148,7 +1148,7 @@ export function renderReport(data) {
   const { repeated: repeatedCard, good: goodCard, next: nextCard } = mountNotesCards(summaryCard, midCardEl);
   notesSlots = {
     summary: summaryCard, repeated: repeatedCard, good: goodCard, next: nextCard,
-    rules: ruleSlots, midCardEl, hasSentenceCard,
+    rules: ruleSlots, midCardEl,
     // Coordinator review I1: app/api.py's GET .../report/notes already falls
     // `data.summary`/`data.next_focus` back to a legacy stored report when
     // `notes` doesn't exist yet -- an old, pre-Task-5 session's summary lives
@@ -1619,16 +1619,21 @@ function wrongFallbackCard() {
    fallbackNext(= data.summary/data.next_focus, app/api.py가 예전 세션의
    저장된 요약으로 이미 채워 둔 값)로 대신 채운다(coordinator review I1).
 
-   총평만 예외로, 문장 카드가 있을 때는 끝내 아무 텍스트도 없어도 지우지
-   않는다(coordinator review 라운드 3 fix 2b) -- 총평은 문장 카드 바로
-   위, 사라지지 않는 자리다. 그 카드를 지우면 그 아래 문장 카드가 통째로
-   위로 튀어 오른다(~150px). 문장 카드가 없으면 튈 것도 없으니(이 카드가
-   맨 위) 평소처럼 지운다. 되풀이된 것/잘한 것/다음엔은 전부 문장 카드
-   아래에 있어(C2) 사라져도 읽던 자리가 움직이지 않으므로 그대로 지운다. */
+   총평만 예외로, 카드 자체는 절대 지우지 않는다(coordinator review 라운드
+   4 fix A) -- 정확히는, midCardEl(그 아래 무엇이든 있으면, 문장 카드든
+   부족한 부분 폴백 카드든)이 있을 때만 지우지 않는다. 그 조건은
+   notesSlots.midCardEl로 직접 읽는다: hasSentenceCard(라운드 3에서 썼던
+   조건)는 "진짜 문장 카드가 있는가"였지, "아래에 뭔가 있는가"가 아니었다
+   -- 부족한 부분 폴백 카드가 있는 경우 hasSentenceCard는 거짓이라 총평이
+   그 위에서 여전히 150px씩 튀었다. 지우지 않을 때는 빈 문단을 남기지도
+   않는다 -- 총평은 라벨이 있는 카드라, 라벨만 있고 아래가 빈 것은
+   fillTextCard 자신의 말대로 "만들다 만" 것으로 보인다(components.css의
+   .fix-rule 주석이 라벨 없는 자리만 비워 둬도 된다고 한 것과 같은 경계선
+   -- 총평은 그 반대편이다). 대신 짧은 한국어 문장을 채운다. */
 export function fillReportNotes(notes) {
   if (!notesSlots) return; // 리포트가 이미 닫혔거나 다른 세션의 것으로 바뀌었다
   fillTextCard(notesSlots.summary, notes.summary || notesSlots.fallbackSummary,
-    'report-summary-text', notesSlots.hasSentenceCard);
+    'report-summary-text', notesSlots.midCardEl ? '이번엔 따로 남길 총평이 없어요.' : undefined);
   fillGoodCard(notesSlots.good, notes.good || []);
   fillRepeatedCard(notesSlots.repeated, notes.repeated || []);
   fillTextCard(notesSlots.next, notes.next || notesSlots.fallbackNext);
@@ -1651,16 +1656,18 @@ export function fillReportNotes(notes) {
 
 // 스켈레톤을 지우고 라벨만 남긴 뒤, 텍스트가 있으면 한 줄 붙인다. 없으면
 // 보통 카드째 지운다(다음엔 이것을이 모델에게서 빈 문자열로 왔다는 뜻).
-// keepEmpty가 참이면(총평, 문장 카드가 있을 때만 -- fillReportNotes 주석
-// 참고) 지우지 않고 빈 문단을 그대로 둔다 -- .report-summary-text가 이미
-// 3줄만큼의 height를 갖고 있어(round 3 fix 2a) 문단이 비어 있어도 카드의
-// 키는 그대로다.
-function fillTextCard(card, text, cls, keepEmpty) {
+// emptyText가 주어지면(총평, midCardEl이 있을 때만 -- fillReportNotes 주석
+// 참고) 카드를 지우지 않고 그 문구를 대신 채운다(coordinator review 라운드
+// 4 fix A2) -- 라벨이 있는 카드를 빈 채로 남기면(라운드 3의 첫 시도가
+// 그랬듯) "만들다 만" 것으로 보인다. .report-summary-text는 이미 3줄만큼의
+// height를 갖고 있어(round 3 fix 2a) 문구가 한 줄이어도 카드의 키는
+// 그대로다.
+function fillTextCard(card, text, cls, emptyText) {
   card.replaceChildren(card.children[0]);
-  if (!text && !keepEmpty) { card.remove(); return; }
+  if (!text && emptyText === undefined) { card.remove(); return; }
   const p = document.createElement('p');
   if (cls) p.className = cls;
-  p.textContent = text || '';
+  p.textContent = text || emptyText;
   card.append(p);
 }
 

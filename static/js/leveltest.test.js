@@ -1016,10 +1016,67 @@ test("home's 레벨 테스트 card: 시작 opens the test at its intro", async (
 // Line endings normalised: a Windows checkout with core.autocrlf turns the
 // file CRLF, and the block searches below look for '\n}'.
 const css = readFileSync(new URL('../css/components.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+/* Coordinator review round 4 (session.test.js, task 6): ruleBody used to be
+ * a plain `indexOf('${selector} {')` -- comment-blind in both directions and
+ * it took the FIRST literal match, so a selector repeated inside a later
+ * @media override would win silently over its base rule with every
+ * assertion here still green. Mirrors
+ * tests/test_practice_desktop_css.py's _close/_without_media/_rule on the
+ * Python side of this same repo -- same reasoning, same shape: comments
+ * stripped, @media blocks cut out (brace-matched, not by counting newlines),
+ * and the selector must be the ONE surviving top-level match or the helper
+ * fails loudly instead of quietly reading whichever copy comes first. */
+function cssClose(text, start) {
+  let depth = 1;
+  let i = start;
+  while (depth > 0 && i < text.length) {
+    if (text[i] === '{') depth += 1;
+    else if (text[i] === '}') depth -= 1;
+    i += 1;
+  }
+  return i;
+}
+function withoutMediaBlocks(text) {
+  const out = [];
+  const re = /@media\s[^{]*\{/g;
+  let i = 0;
+  for (;;) {
+    re.lastIndex = i;
+    const m = re.exec(text);
+    if (!m) { out.push(text.slice(i)); break; }
+    out.push(text.slice(i, m.index));
+    i = cssClose(text, m.index + m[0].length);
+  }
+  return out.join('');
+}
+const cssTopLevel = withoutMediaBlocks(css.replace(/\/\*[\s\S]*?\*\//g, ''));
 function ruleBody(selector) {
-  const start = css.indexOf(`${selector} {`);
-  assert.ok(start >= 0, `${selector} has a rule`);
-  return css.slice(start, css.indexOf('}', start));
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(?:^|\\n|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, 'g');
+  const found = [...cssTopLevel.matchAll(re)].map((m) => m[1]);
+  assert.ok(found.length > 0, `${selector} has a rule`);
+  assert.equal(found.length, 1, `${found.length} rules for ${selector} outside the media blocks`);
+  return found[0];
+}
+/* Every @media (prefers-reduced-motion: reduce) { ... } block, brace-matched
+ * rather than by the old `\s*\{([\s\S]*?)\n\}` regex, which terminated on the
+ * first `\n}` anywhere later in the file when a block was written on one
+ * line (components.css has exactly one such block) -- dragging unrelated CSS
+ * into what a caller treats as "the reduced-motion rules" (coordinator
+ * review round 4). */
+function reducedMotionBlocks(text) {
+  const marker = '@media (prefers-reduced-motion: reduce)';
+  const blocks = [];
+  let i = 0;
+  for (;;) {
+    const at = text.indexOf(marker, i);
+    if (at === -1) break;
+    const open = text.indexOf('{', at) + 1;
+    const close = cssClose(text, open);
+    blocks.push(text.slice(open, close - 1));
+    i = close;
+  }
+  return blocks;
 }
 
 test('every slot stands on the same floor, and nothing on the card moves by transform', () => {
@@ -1039,8 +1096,7 @@ test('the slot fade is opacity only, and reduced motion switches it and the dot 
   const frames = css.slice(start, css.indexOf('}\n}', start));
   assert.match(frames, /opacity/);
   assert.doesNotMatch(frames, /transform/);
-  const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g)]
-    .map((m) => m[1]).join('\n');
+  const reduced = reducedMotionBlocks(css).join('\n');
   assert.match(reduced, /\.lt-slot\.lt-enter[^{]*\{[^}]*animation: none/);
   assert.match(reduced, /\.lt-dot[^{]*\{[^}]*animation: none/);
 });
@@ -1056,7 +1112,6 @@ test('the result, the home card and my page\'s level line move by nothing but op
   assert.match(ruleBody(':where(#leveltest-home)'), /transition: grid-template-rows[^;]*opacity/);
   // The head line holds a button row's room whether or not its buttons are there.
   assert.match(ruleBody('.level-line'), /min-height: calc\(/);
-  const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g)]
-    .map((m) => m[1]).join('\n');
+  const reduced = reducedMotionBlocks(css).join('\n');
   assert.match(reduced, /#leveltest-home \{ transition: none; \}/);
 });

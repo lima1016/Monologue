@@ -1409,10 +1409,50 @@ test('startHealthPoll re-polls every 30s so a recovered/failed service updates w
  * read components.css as text for exactly this reason; ruleBody does the
  * same for .fix-row .said (coordinator review I5). */
 const css = readFileSync(new URL('../css/components.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+/* Coordinator review round 4 (scope extension): ruleBody used to be a plain
+ * `indexOf('${selector} {')` -- comment-blind in both directions (a rationale
+ * comment above a rule can supply the string a regex is then checking for
+ * INSIDE the returned body, which is exactly how two of this task's own CSS
+ * tests failed to catch their own sabotage) and it took the FIRST literal
+ * match, so a selector repeated inside a later @media override would win
+ * silently over its base rule with every assertion here still green.
+ * Mirrors tests/test_practice_desktop_css.py's _close/_without_media/_rule
+ * on the Python side of this same repo -- same reasoning, same shape:
+ * comments stripped, @media blocks cut out (brace-matched, not by counting
+ * newlines, so a one-line block is cut exactly like a multi-line one), and
+ * the selector must be the ONE surviving top-level match or the helper fails
+ * loudly instead of quietly reading whichever copy happens to come first. */
+function cssClose(text, start) {
+  let depth = 1;
+  let i = start;
+  while (depth > 0 && i < text.length) {
+    if (text[i] === '{') depth += 1;
+    else if (text[i] === '}') depth -= 1;
+    i += 1;
+  }
+  return i;
+}
+function withoutMediaBlocks(text) {
+  const out = [];
+  const re = /@media\s[^{]*\{/g;
+  let i = 0;
+  for (;;) {
+    re.lastIndex = i;
+    const m = re.exec(text);
+    if (!m) { out.push(text.slice(i)); break; }
+    out.push(text.slice(i, m.index));
+    i = cssClose(text, m.index + m[0].length);
+  }
+  return out.join('');
+}
+const cssTopLevel = withoutMediaBlocks(css.replace(/\/\*[\s\S]*?\*\//g, ''));
 function ruleBody(selector) {
-  const start = css.indexOf(`${selector} {`);
-  assert.ok(start >= 0, `${selector} has a rule`);
-  return css.slice(start, css.indexOf('}', start));
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(?:^|\\n|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, 'g');
+  const found = [...cssTopLevel.matchAll(re)].map((m) => m[1]);
+  assert.ok(found.length > 0, `${selector} has a rule`);
+  assert.equal(found.length, 1, `${found.length} rules for ${selector} outside the media blocks`);
+  return found[0];
 }
 
 const REPORT = {
@@ -1530,13 +1570,18 @@ test("the rule slot's reserved-height multiplier matches its own skeleton line c
  * other side. dom-shim cannot render this, so read the rule as text: the
  * paint must be inset from the box it reserves (padding + a clipped
  * background), not fill it edge to edge. */
+/* Coordinator review round 4, fix C1: `padding:\s*\S` is satisfied by
+ * `padding: 0`, which paired with background-clip: content-box paints edge
+ * to edge again -- the exact slab this test exists to rule out. Pin an
+ * actual nonzero pixel inset, not just the presence of a padding
+ * declaration. */
 test('the skeleton bars paint inset from their reserved box, not edge to edge', () => {
   const fixRuleLine = ruleBody('.fix-rule .skeleton-line');
   assert.match(fixRuleLine, /background-clip:\s*content-box/);
-  assert.match(fixRuleLine, /padding:\s*\S/, '칠하는 자리를 접으려면 padding이 있어야 한다');
+  assert.match(fixRuleLine, /padding:\s*[1-9]\d*px/, '칠하는 자리를 0이 아닌 만큼 접어야 한다');
   const cardSkeletonLine = ruleBody('.report-card-skeleton .skeleton-line');
   assert.match(cardSkeletonLine, /background-clip:\s*content-box/);
-  assert.match(cardSkeletonLine, /padding:\s*\S/);
+  assert.match(cardSkeletonLine, /padding:\s*[1-9]\d*px/);
 });
 
 test('the reserved cards sit in a fixed order: 총평, the sentence card, then 되풀이된 것/잘한 것/다음엔', () => {
@@ -1572,27 +1617,62 @@ test('with no sentence card, 되풀이된 것 still sits right after 총평', ()
  * height, matching .rule-text's own fallback for the same reason. */
 test('총평 keeps a fixed 3-line height whatever it says', () => {
   const rule = ruleBody('.report-card p.report-summary-text');
-  assert.match(rule, /min-height:\s*calc\(3 \* 1\.55em\)/);
-  assert.match(rule, /(?<!min-)height:\s*calc\(3 \* 1\.55em\)/, 'line-clamp 없는 렌더러를 위한 고정 height도 있어야 한다');
+  assert.match(rule, /min-height:\s*calc\(3 \* var\(--skel-line-h\)\)/);
+  assert.match(rule, /(?<!min-)height:\s*calc\(3 \* var\(--skel-line-h\)\)/, 'line-clamp 없는 렌더러를 위한 고정 height도 있어야 한다');
 });
 
-/* Coordinator review round 3, fix 2b: 총평 sits right above the sentence
- * card, the one place above it that can still change shape -- removing it
- * when the model has nothing to say would still yank ~150px out from under
- * the learner's reading position. With no sentence card there is nothing
- * below to move, so removing it there is still honest (this is the
- * behaviour the pre-existing empty-body test already covers). */
-test('an empty 총평 keeps its reserved card when a sentence card sits below it', () => {
+/* Coordinator review round 4, fix B: the test above only pinned 3 against a
+ * hardcoded 3 on each side -- change pendingCard('총평', 'report-summary', 3)
+ * to some other number and 총평 jumps with the suite green, the exact
+ * divergence round 3's fix 4 was created to catch for the rule slot. Same
+ * cure: read the actual skeleton line count off a freshly rendered report
+ * and compare it against the multiplier parsed out of the CSS, not each
+ * independently against 3. */
+test("총평's reserved-height multiplier matches its own skeleton line count", () => {
+  resetDom();
+  session.renderReport(REPORT);
+  const summaryCard = findByClass($('report-body'), 'report-summary');
+  const lineCount = findAllByClass(summaryCard, 'skeleton-line').length;
+  const rule = ruleBody('.report-card p.report-summary-text');
+  const match = rule.match(/min-height:\s*calc\((\d+)\s*\*\s*var\(--skel-line-h\)\)/);
+  assert.ok(match, 'min-height는 calc(N * var(--skel-line-h)) 모양이어야 한다');
+  assert.equal(Number(match[1]), lineCount,
+    '예약된 줄 수와 실제로 그리는 스켈레톤 줄 개수가 같아야 한다');
+});
+
+/* Coordinator review round 4, fix A: keepEmpty was keyed on hasSentenceCard
+ * ("is there a REAL sentence card"), not "is there anything below 총평 at
+ * all" -- on the 부족한 부분 fallback path (no sentences, but s.wrong > 0)
+ * hasSentenceCard was false, so an empty 총평 still yanked ~150px out from
+ * directly above that card, the exact bug this fix exists to prevent. Now
+ * keyed on notesSlots.midCardEl (whatever sits in that slot, sentence card
+ * or fallback), and instead of a blank paragraph -- a label with nothing
+ * under it is "만들다 만" (fillTextCard's own words) -- a short line saying
+ * there is nothing to summarise, the same register as the notes-failed and
+ * nothing-to-show lines elsewhere on this screen. */
+test('an empty 총평 keeps its card and says so, with a real sentence card below it', () => {
   resetDom();
   session.renderReport(REPORT); // has a sentence card
   session.fillReportNotes({ ...NOTES, summary: '' });
   const summaryCard = findByClass($('report-body'), 'report-summary');
   assert.ok(summaryCard, '총평 카드 자체는 남는다');
   const p = findByClass(summaryCard, 'report-summary-text');
-  assert.ok(p, '높이를 예약하는 문단도 (비어 있더라도) 남는다');
+  assert.ok(p, '높이를 예약하는 문단도 남는다');
+  assert.notEqual(text(p), '', '라벨만 있고 빈 문단이면 안 된다 -- 짧은 문구가 있어야 한다');
 });
 
-test('an empty 총평 is removed like any other card when there is no sentence card', () => {
+test('an empty 총평 keeps its card and says so, with only the 부족한 부분 fallback below it (no real sentence card)', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, stats: { ...REPORT.stats, sentences: [], wrong: 2 } });
+  session.fillReportNotes({ ...NOTES, summary: '' });
+  const summaryCard = findByClass($('report-body'), 'report-summary');
+  assert.ok(summaryCard, '문장 카드는 없지만 부족한 부분 폴백 카드가 있으니 총평도 남아야 한다');
+  const p = findByClass(summaryCard, 'report-summary-text');
+  assert.ok(p);
+  assert.notEqual(text(p), '');
+});
+
+test('an empty 총평 is removed like any other card when there is nothing at all below it', () => {
   resetDom();
   session.renderReport({ ...REPORT, stats: { ...REPORT.stats, sentences: [], wrong: 0 } });
   session.fillReportNotes({ ...NOTES, summary: '' });
@@ -1610,18 +1690,32 @@ test('an emptied rule slot keeps its reserved height -- no :empty override colla
     '빈 규칙 자리가 예약된 높이를 잃으면 안 된다');
 });
 
-test('after a failure, every rule slot is empty but none of them lose their reserved space', () => {
+/* Coordinator review round 4, fix C2: presence + empty text + no `skeleton`
+ * class proves nothing about SPACE -- a grouped selector or a `height: 0`
+ * override would walk straight past those three checks. Assert the reserved
+ * height itself, read off the CSS the same way the multiplier test does,
+ * and pin each emptied slot's className to exactly `fix-rule` (nothing
+ * else): combined with the separate `:empty` CSS-scan test (fix 3, which
+ * proves no override collapses it), an element carrying only that one class
+ * has nothing else that could apply a competing, more specific rule. */
+test('after a failure, every rule slot is empty but keeps exactly its reserved-height class', () => {
   resetDom();
   session.renderReport({ ...REPORT, stats: { ...REPORT.stats,
     sentences: [REPORT.stats.sentences[0], { ...REPORT.stats.sentences[0], said: 'x', fixed: 'y' }] } });
   session.reportNotesFailed();
+  const container = ruleBody('.fix-rule');
+  const match = container.match(/min-height:\s*calc\((\d+)\s*\*\s*var\(--rule-line-h\)\)/);
+  assert.ok(match, '.fix-rule 자체가 예약된 높이를 갖고 있어야 한다');
+  assert.ok(Number(match[1]) > 0);
   const rows = findAllByClass($('report-body'), 'fix-row');
   assert.equal(rows.length, 2);
   for (const row of rows) {
     const slot = findByClass(row, 'fix-rule');
     assert.ok(slot, '자리 자체는 여전히 있다');
     assert.equal(text(slot), '', '내용은 비어 있다');
-    assert.ok(!slot.className.includes('skeleton'), '스켈레톤은 꺼져 있다');
+    // 정확히 'fix-rule'만 남아야 한다 -- 다른 클래스가 붙으면 더 구체적인
+    // 선택자가 이 min-height를 덮어쓸 길이 열린다.
+    assert.equal(slot.className, 'fix-rule');
   }
 });
 
