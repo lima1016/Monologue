@@ -91,3 +91,9 @@ def test_the_schema_asks_for_five_things():
     from app import config
     assert props["level"]["enum"] == list(config.LEVELS)
     assert set(prompts.REPORT_NOTES_SCHEMA["required"]) == set(props)
+
+
+def test_the_old_report_prompt_is_gone():
+    # 한 자리에서만 리포트를 묻는다. 옛 것이 남아 있으면 둘이 갈라진다.
+    for name in ("REPORT_SYSTEM", "REPORT_SCHEMA", "build_report_messages"):
+        assert not hasattr(prompts, name), name

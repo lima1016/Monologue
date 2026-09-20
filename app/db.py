@@ -696,6 +696,21 @@ def end_session(session_id, report, level) -> None:
         )
 
 
+def set_session_report(session_id, report) -> None:
+    """리포트 JSON 만 바꾼다. 세션은 이미 끝나 있다 (GET .../report/notes 가 모델
+    응답을 저장된 report JSON 안에 병합해 넣을 때 쓴다). end_session은 ended_at도
+    같이 찍으므로 재사용할 수 없다."""
+    with connect() as conn:
+        conn.execute("UPDATE sessions SET report = ? WHERE id = ?", (report, session_id))
+
+
+def set_session_level(session_id, level) -> None:
+    """레벨만 바꾼다. GET .../report/notes가 모델이 돌려준 값을 검증한 뒤 부른다 --
+    /end는 모델을 부르지 않으므로 더 이상 레벨을 알지 못한다."""
+    with connect() as conn:
+        conn.execute("UPDATE sessions SET level = ? WHERE id = ?", (level, session_id))
+
+
 def stable_level(language, recent=5, min_sessions=3):
     """The learner's level, judged over several sessions rather than one.
 

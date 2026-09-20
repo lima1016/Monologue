@@ -6,6 +6,7 @@ import math
 import re
 import threading
 import uuid
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -15,8 +16,8 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Response, Uploa
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from app import (config, db, leveltest, library, llm, prompts, reading, scenarios, stt, text_cleanup,
-                 text_match, timed, tts)
+from app import (config, db, leveltest, library, llm, notes, prompts, reading, scenarios, stt,
+                 text_cleanup, text_match, timed, tts)
 from app.text_cleanup import clean_for_tts
 from app.text_match import normalize
 from app.tts import voicevox_backend
@@ -1467,34 +1468,6 @@ def timed_native(session_id: int, n: int):
     return {"native": native, "level": level, "audio_key": _speak(native, language)}
 
 
-REPORT_UNAVAILABLE = "리포트를 만들지 못했습니다. 대화 기록은 그대로 저장되어 있습니다."
-
-
-def _transcript(session_id: int) -> str:
-    session = db.get_session(session_id)
-    lines = []
-
-    # In script mode the learner was reading fixed lines, so the report is far
-    # more useful if the model can compare what they said against the original.
-    if session and session["mode"] == "script" and session["scenario_id"]:
-        scenario = scenarios.get_scenario(session["scenario_id"])
-        if scenario:
-            lines.append("The script the learner was reading from:")
-            lines += [f"  {l['speaker']}: {l['text']}" for l in scenario["lines"]]
-            lines.append("")
-            lines.append("What the learner actually said:")
-
-    for m in db.get_messages(session_id):
-        lines.append(f"{m['speaker']}: {m['text']}")
-        if m["correction"]:
-            lines.append(f"  [correction] {m['correction']}")
-        if m["suggestion"]:
-            lines.append(f"  [suggestion] {m['suggestion']}")
-        if m["tag"] and m["tag"] != "없음":
-            lines.append(f"  [tag] {m['tag']}")
-    return "\n".join(lines)
-
-
 def _unlink_audio(paths) -> None:
     """Delete recording files given their stored paths.
 
@@ -1609,51 +1582,38 @@ def finish_session(session_id: int):
         for h in result["shadow"]["hard"]:
             db.enqueue_review(h["message_id"], session["language"], tomorrow)
         _sweep_recordings(session_id)
-        return result
+        return {**result, "session_id": session_id}
 
     if session["mode"] == "timed":
         result = _timed_report(session)
         db.end_session(session_id, json.dumps({"kind": "timed"}), result["level"])
         _sweep_recordings(session_id)
-        return result
+        return {**result, "session_id": session_id}
 
     stats = db.session_stats(session_id)
     # The right-hand panel's "분" -- active time, not wall time since the
     # session opened (see db.active_minutes).
     stats["minutes"] = db.active_minutes(session_id)
-    try:
-        result = llm.chat_json(
-            prompts.build_report_messages(session["language"], _transcript(session_id), stats),
-            prompts.REPORT_SCHEMA,
-        )
-    except Exception:
-        result = {}
 
-    report = {
-        "summary": result.get("summary") or REPORT_UNAVAILABLE,
-        "weak_points": result.get("weak_points") or [],
-        "expressions": result.get("expressions") or [],
-        "next_focus": result.get("next_focus") or "",
-    }
-
-    # The schema constrains this, but a local model can still drift. Normalise
-    # case and whitespace first: a stray "Advanced" is the model getting the
-    # value right, and silently demoting it would change how the next lesson
-    # teaches. Anything genuinely unrecognised still falls back to beginner.
-    level = str(result.get("level") or "").strip().lower()
-    if level not in config.LEVELS:
-        level = "beginner"
-
-    # sessions.report is TEXT, so storing JSON keeps the whole report in one
-    # column without a migration. Sessions written before this change hold
-    # plain prose there instead of JSON -- nothing in this phase reads a
-    # report back from storage, but a later phase that does (e.g. a session
-    # history screen) will need to handle both shapes.
-    db.end_session(session_id, json.dumps(report, ensure_ascii=False), level)
+    # No model call here. Everything this screen needs first -- the learner's
+    # own words, the fix, and the `왜`/`이렇게도` written while they were still
+    # talking -- is already in hand, so the report opens with no wait at all.
+    # The rest (the rule for each fix, a summary, what went well) comes from
+    # GET .../report/notes, the way my page's 코치 한마디 already works.
+    report = {"summary": "", "weak_points": [], "next_focus": ""}
+    # Ruling 1 (task-5-brief deviation): level is NOT stored here. Storing a
+    # constant here (the brief's original "beginner") would let a session that
+    # never asked the model vote in db.stable_level's mode-of-recent-sessions
+    # calculation, freezing a learner with no finished level test at beginner
+    # forever. None here means this session simply does not vote; a real level
+    # is written by session_report_notes below, once the model has actually
+    # looked at the conversation.
+    db.end_session(session_id, json.dumps(report, ensure_ascii=False), None)
 
     _sweep_recordings(session_id)
 
-    return {**report, "level": level, "stats": stats}
+    return {**report, "level": "beginner", "stats": stats, "notes_pending": True,
+            "session_id": session_id}
 
 
 @router.get("/sessions")
@@ -2058,14 +2018,126 @@ def session_report(session_id: int):
         report = {"summary": session["report"]}
         graded = False
     if session["shadowing"]:
-        return {**_shadow_report(session), "mode": session["mode"], "shadowing": True, "graded": True}
+        return {**_shadow_report(session), "mode": session["mode"], "shadowing": True, "graded": True,
+                "session_id": session_id}
     if report.get("kind") == "timed":
-        return {**_timed_report(session), "mode": session["mode"], "graded": True}
+        return {**_timed_report(session), "mode": session["mode"], "graded": True, "session_id": session_id}
     stats = db.session_stats(session_id)
     stats["minutes"] = db.active_minutes(session_id)
-    return {"summary": report.get("summary") or "", "weak_points": report.get("weak_points") or [],
-            "expressions": report.get("expressions") or [], "next_focus": report.get("next_focus") or "",
-            "level": session["level"], "stats": stats, "mode": session["mode"], "graded": graded}
+    # `notes` is the second half filled in by GET .../report/notes, cached
+    # inside this same report JSON the first time it's asked for. Until then
+    # it's None and notes_pending tells the screen to go ask for it -- summary
+    # and next_focus fall back to the (empty, pre-notes) report shape so an
+    # old-style stored report (prose, or the pre-notes {summary,...} JSON)
+    # still renders something.
+    saved = report.get("notes")
+    return {"summary": (saved or {}).get("summary") or report.get("summary") or "",
+            "weak_points": report.get("weak_points") or [],
+            "next_focus": (saved or {}).get("next") or report.get("next_focus") or "",
+            "notes": saved, "notes_pending": saved is None,
+            "level": session["level"], "stats": stats, "mode": session["mode"], "graded": graded,
+            "session_id": session_id}
+
+
+REPORT_NOTES_UNAVAILABLE = "설명을 붙이지 못했어요"
+_report_notes_locks = defaultdict(threading.Lock)
+
+
+def _stored_report(session) -> dict:
+    """Parse sessions.report defensively. `report` holds several shapes across
+    this app's history (old free-text prose, the old {summary,...} JSON, the
+    {"kind": "shadow"|"timed"} markers, and now the {summary/weak_points/
+    next_focus, "notes": {...}} shape finish_session writes) -- anything that
+    isn't a JSON object reads back as {} rather than raising, so a caller can
+    always merge into what this returns."""
+    if not session["report"]:
+        return {}
+    try:
+        stored = json.loads(session["report"])
+    except ValueError:
+        return {}
+    return stored if isinstance(stored, dict) else {}
+
+
+def _decorate_notes(language, stats, raw):
+    """모델이 돌려준 번호를 카탈로그 내용으로 바꾼다.
+
+    번호는 모델이 고른 값이라 무엇이든 올 수 있다고 보고 거른다 -- 범위를 벗어난
+    갈래는 그 문장의 규칙 칸만 비우고, 학습자가 하지 않은 말을 가리키는 `good` 은
+    버린다(코치 한마디의 example_no 와 같은 규칙)."""
+    sentences = stats.get("sentences") or []
+    raw_kinds = raw.get("kinds") or []
+    kinds = []
+    for i, s in enumerate(sentences):
+        number = raw_kinds[i] if i < len(raw_kinds) else None
+        kinds.append(notes.kind(language, s.get("tag"), number))
+
+    said = [g["said"] for g in (stats.get("good") or [])]
+    good = []
+    for g in (raw.get("good") or [])[:2]:
+        no, why = g.get("no"), (g.get("why") or "").strip()
+        if isinstance(no, int) and not isinstance(no, bool) and 1 <= no <= len(said) and why:
+            good.append({"said": said[no - 1], "why": why})
+
+    # 되풀이된 태그의 규칙은 그 태그의 문장들이 고른 갈래 중 가장 많은 것에서
+    # 가져온다. 하나도 안 정해졌으면 규칙 없이 태그와 횟수만 남는다.
+    repeated = []
+    for tag, count in sorted((stats.get("tags") or {}).items(), key=lambda kv: -kv[1]):
+        if count < 2:
+            continue
+        picked = [k for s, k in zip(sentences, kinds) if s.get("tag") == tag and k]
+        rule = ""
+        if picked:
+            names = [k["name"] for k in picked]
+            rule = max(picked, key=lambda k: names.count(k["name"]))["rule"]
+        repeated.append({"tag": tag, "count": count, "rule": rule})
+
+    return {"summary": (raw.get("summary") or "").strip(),
+            "next": (raw.get("next") or "").strip(),
+            "good": good, "kinds": kinds, "repeated": repeated}
+
+
+@router.get("/sessions/{session_id}/report/notes")
+def session_report_notes(session_id: int):
+    """리포트의 두 번째 절반. 처음 열 때 한 번 만들고 리포트 JSON 안에 저장한다.
+
+    끝난 지 오래된 세션도 여기서 만들어 붙일 수 있다 -- 갈래는 저장된 said/fixed
+    만으로 고를 수 있기 때문이다."""
+    session = db.get_session(session_id)
+    if session is None or not session["report"]:
+        raise HTTPException(404, "no report for this session")
+    stored = _stored_report(session)
+    if stored.get("kind") in ("shadow", "timed"):
+        raise HTTPException(404, "this report has no notes")
+
+    with _report_notes_locks[session_id]:
+        session = db.get_session(session_id)
+        stored = _stored_report(session)
+        if stored.get("notes"):
+            return stored["notes"]
+
+        stats = db.session_stats(session_id)
+        try:
+            raw = llm.chat_json(
+                prompts.build_report_notes_messages(session["language"], stats),
+                prompts.REPORT_NOTES_SCHEMA,
+            )
+        except Exception:
+            raise HTTPException(503, REPORT_NOTES_UNAVAILABLE)
+
+        result = _decorate_notes(session["language"], stats, raw)
+        stored["notes"] = result
+        db.set_session_report(session_id, json.dumps(stored, ensure_ascii=False))
+
+        # Same normalisation finish_session used to do before Ruling 1 moved
+        # it here -- strip/lower, then only ever store a recognised value.
+        # Unlike the old finish_session, an unrecognised (or missing) level is
+        # simply never written: this session's level stays whatever /end left
+        # it as (None), so it does not vote in db.stable_level's window.
+        level = str(raw.get("level") or "").strip().lower()
+        if level in config.LEVELS:
+            db.set_session_level(session_id, level)
+    return result
 
 
 @router.get("/sessions/{session_id}")

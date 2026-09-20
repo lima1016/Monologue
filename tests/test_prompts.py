@@ -239,59 +239,21 @@ def test_feedback_examples_carry_the_full_five_field_shape():
             assert answer["tag"] in prompts.FEEDBACK_TAGS[language]
 
 
-def test_report_schema_constrains_level_to_the_three_values():
-    assert prompts.REPORT_SCHEMA["properties"]["level"]["enum"] == [
-        "beginner", "intermediate", "advanced"
-    ]
-
-
-def test_report_schema_asks_for_structured_fields():
-    props = prompts.REPORT_SCHEMA["properties"]
-    assert set(prompts.REPORT_SCHEMA["required"]) == {
-        "summary", "weak_points", "expressions", "next_focus", "level"}
-    assert props["weak_points"]["type"] == "array"
-    assert props["expressions"]["type"] == "array"
-
-
-def test_report_messages_include_the_transcript():
-    empty = {"turns": 1, "wrong": 0, "tags": {}, "sentences": []}
-    msgs = prompts.build_report_messages("en", "bot: Hi\nuser: Hello", empty)
-    assert "user: Hello" in " ".join(m["content"] for m in msgs)
-
-
-def test_report_system_prompt_is_written_in_korean():
-    """The same bug Phase 2A fixed for feedback: the report prompt asked for
-    Korean *in English*, and a model answers in the language it is addressed in."""
-    empty = {"turns": 1, "wrong": 0, "tags": {}, "sentences": []}
-    for language in ("en", "ja"):
-        system = prompts.build_report_messages(language, "bot: hi\nuser: hello", empty)[0]["content"]
-        hangul = sum(1 for ch in system if "가" <= ch <= "힣")
-        assert hangul > 100, f"{language} report prompt is not Korean"
-
-
-def test_report_prompt_hands_the_model_counts_rather_than_asking_it_to_count():
-    stats = {"turns": 6, "wrong": 3, "tags": {"전치사": 2, "시제": 1},
-             "sentences": [{"said": "I am interested on music.",
-                            "fixed": "I am interested in music.", "tag": "전치사"}]}
-    joined = " ".join(m["content"] for m in prompts.build_report_messages("en", "t", stats))
-    assert "전치사 2회" in joined
-    assert "I am interested in music." in joined
-
-
-def test_report_prompt_warns_against_reading_ungraded_turns_as_flawless():
-    """The bug this guards: `wrong == 0` alone reads as a flawless session even
-    when every grading call actually failed. The ungraded count and the
-    caution against that reading must both reach the model."""
-    stats = {"turns": 3, "wrong": 0, "ungraded": 2, "tags": {}, "sentences": []}
-    joined = " ".join(m["content"] for m in prompts.build_report_messages("en", "t", stats))
-    assert "채점하지 못한 횟수: 2" in joined
-    assert "완벽한 세션" in joined
-
-
-def test_report_prompt_omits_the_ungraded_warning_when_nothing_went_ungraded():
-    stats = {"turns": 3, "wrong": 1, "ungraded": 0, "tags": {}, "sentences": []}
-    joined = " ".join(m["content"] for m in prompts.build_report_messages("en", "t", stats))
-    assert "채점하지 못한" not in joined
+# test_report_schema_constrains_level_to_the_three_values,
+# test_report_schema_asks_for_structured_fields, test_report_messages_include_the_transcript,
+# test_report_system_prompt_is_written_in_korean,
+# test_report_prompt_hands_the_model_counts_rather_than_asking_it_to_count,
+# test_report_prompt_warns_against_reading_ungraded_turns_as_flawless and
+# test_report_prompt_omits_the_ungraded_warning_when_nothing_went_ungraded are
+# removed, not adapted: all of them tested prompts.REPORT_SCHEMA/REPORT_SYSTEM/
+# build_report_messages, which this task deletes outright (Ruling 2 --
+# tests/test_prompts_report.py::test_the_old_report_prompt_is_gone asserts they
+# stay gone). The properties they protected -- Korean output, a level enum, the
+# transcript reaching the prompt, the ungraded-count warning -- either moved to
+# prompts.REPORT_NOTES_SYSTEM/REPORT_NOTES_SCHEMA/build_report_notes_messages
+# and are covered there (tests/test_prompts_report.py), or no longer apply: the
+# new prompt does not receive a transcript or an ungraded count at all (see its
+# module comment -- it hands the model only what it alone can judge).
 
 
 def test_beginner_lesson_includes_korean_scaffolding_but_advanced_does_not():
