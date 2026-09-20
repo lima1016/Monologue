@@ -61,7 +61,7 @@ def test_no_markdown_and_no_emoji():
     blob = json.dumps(NOTES, ensure_ascii=False)
     for bad in ("**", "##", "`", "- [", "\\n-"):
         assert bad not in blob, bad
-    assert not re.search(r"[\U0001F300-\U0001FAFF☀-➿]", blob)
+    assert not re.search(r"[\U0001F300-\U0001FAFF☀-➿\U0001F1E6-\U0001F1FF]", blob)
 
 
 def test_the_names_within_one_tag_are_distinct():
