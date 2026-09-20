@@ -1148,7 +1148,7 @@ export function renderReport(data) {
   const { repeated: repeatedCard, good: goodCard, next: nextCard } = mountNotesCards(summaryCard, midCardEl);
   notesSlots = {
     summary: summaryCard, repeated: repeatedCard, good: goodCard, next: nextCard,
-    rules: ruleSlots, midCardEl,
+    rules: ruleSlots, midCardEl, hasSentenceCard,
     // Coordinator review I1: app/api.py's GET .../report/notes already falls
     // `data.summary`/`data.next_focus` back to a legacy stored report when
     // `notes` doesn't exist yet -- an old, pre-Task-5 session's summary lives
@@ -1456,8 +1456,9 @@ function sentenceCard(sentences) {
       learn.append(tag);
     }
     if (s.correction) learn.append(fixBlock('왜', s.correction, 'fix-why'));
-    // 규칙은 두 번째 요청에서 온다. 세 줄(규칙 1 + 예문 2) 자리를 미리 잡아 두어
-    // 채워질 때 아래(이렇게도, 그리고 이 카드 다음 카드들)가 밀리지 않는다.
+    // 규칙은 두 번째 요청에서 온다. 다섯 줄(이름 1 + 규칙 2 + 예문 2 × 1,
+    // coordinator review C1) 자리를 미리 잡아 두어 채워질 때 아래(이렇게도,
+    // 그리고 이 카드 다음 카드들)가 밀리지 않는다.
     const rule = ruleSlot();
     rules.push(rule);
     learn.append(rule);
@@ -1489,13 +1490,15 @@ function fixBlock(label, body, cls) {
 }
 
 /* 규칙 자리 예약: 컨테이너 자체가 펄스하는 스켈레톤(.skeleton)이고, 그 안의
-   세 줄(규칙 1 + 예문 2)은 높이만 잡아 둔다. fillReportNotes가 규칙이
-   도착하면 이 노드를 그대로 다시 채운다 -- 새 노드로 바꿔치기하지 않아서
-   카드 안에서 자리가 움직이지 않는다. 이 노드 자체는 문장이 살아 있는 한
-   지워지지 않는다(실패해도, kind가 null이어도 -- emptyRuleSlot이 비울 뿐):
-   dom-shim에는 insertBefore가 없어 "왜"와 "이렇게도" 사이 자리에 다시 끼워
-   넣을 방법이 없고, 애초에 그럴 필요도 없다 -- 자리를 지우지 않고 내용만
-   비웠다 채웠다 하면 된다. */
+   다섯 줄(이름 1 + 규칙 2 + 예문 2 × 1)은 높이만 잡아 둔다.
+   fillReportNotes가 규칙이 도착하면 이 노드를 그대로 다시 채운다 -- 새
+   노드로 바꿔치기하지 않아서 카드 안에서 자리가 움직이지 않는다. 이 노드
+   자체는 문장이 살아 있는 한 지워지지 않는다(실패해도, kind가 null이어도
+   -- emptyRuleSlot이 내용만 비울 뿐): dom-shim에는 insertBefore가 없어
+   "왜"와 "이렇게도" 사이 자리에 다시 끼워 넣을 방법이 없고, 애초에 그럴
+   필요도 없다. 비워진 뒤에도 예약된 높이는 그대로 남는다(coordinator
+   review 라운드 3 fix 3) -- 한 번 자리를 잡은 뒤에는 채워지든 실패하든
+   그 자리가 접혀서 위쪽 내용이 튀어 오르는 일이 없다. */
 function ruleSlot() {
   const box = document.createElement('div');
   resetRuleSlot(box);
@@ -1515,9 +1518,9 @@ function resetRuleSlot(slot) {
 // 왔다는 뜻) 요청 자체가 실패했다. 스켈레톤을 벗기고 비워 둔다: 스켈레톤은
 // "곧 온다"는 뜻인데, 이 경우 둘 다 다시는 안 온다(kind는 이 세션이 끝날
 // 때까지, 실패는 다시 시도를 누르기 전까지) -- 켜 둔 채로 두면 화면이 아직도
-// 뭔가를 기다리는 척하는 것이 된다. 자리 자체는 지우지 않는다(위 ruleSlot
-// 주석과 같은 이유) -- CSS의 .fix-rule:empty가 빈 자리의 마진까지 접어서,
-// 아무 공간도 차지하지 않는다.
+// 뭔가를 기다리는 척하는 것이 된다. 자리 자체는 지우지 않고, 예약된 높이도
+// 그대로 둔다(coordinator review 라운드 3 fix 3) -- 채웠다 비웠다 해도
+// 카드의 키가 흔들리지 않아야, 실패가 그 위/아래 내용을 튀게 만들지 않는다.
 function emptyRuleSlot(slot) {
   slot.className = 'fix-rule';
   slot.replaceChildren();
@@ -1614,10 +1617,18 @@ function wrongFallbackCard() {
 
    summary/next는 notes 쪽이 비어 있으면 notesSlots.fallbackSummary/
    fallbackNext(= data.summary/data.next_focus, app/api.py가 예전 세션의
-   저장된 요약으로 이미 채워 둔 값)로 대신 채운다(coordinator review I1). */
+   저장된 요약으로 이미 채워 둔 값)로 대신 채운다(coordinator review I1).
+
+   총평만 예외로, 문장 카드가 있을 때는 끝내 아무 텍스트도 없어도 지우지
+   않는다(coordinator review 라운드 3 fix 2b) -- 총평은 문장 카드 바로
+   위, 사라지지 않는 자리다. 그 카드를 지우면 그 아래 문장 카드가 통째로
+   위로 튀어 오른다(~150px). 문장 카드가 없으면 튈 것도 없으니(이 카드가
+   맨 위) 평소처럼 지운다. 되풀이된 것/잘한 것/다음엔은 전부 문장 카드
+   아래에 있어(C2) 사라져도 읽던 자리가 움직이지 않으므로 그대로 지운다. */
 export function fillReportNotes(notes) {
   if (!notesSlots) return; // 리포트가 이미 닫혔거나 다른 세션의 것으로 바뀌었다
-  fillTextCard(notesSlots.summary, notes.summary || notesSlots.fallbackSummary, 'report-summary-text');
+  fillTextCard(notesSlots.summary, notes.summary || notesSlots.fallbackSummary,
+    'report-summary-text', notesSlots.hasSentenceCard);
   fillGoodCard(notesSlots.good, notes.good || []);
   fillRepeatedCard(notesSlots.repeated, notes.repeated || []);
   fillTextCard(notesSlots.next, notes.next || notesSlots.fallbackNext);
@@ -1639,13 +1650,17 @@ export function fillReportNotes(notes) {
 }
 
 // 스켈레톤을 지우고 라벨만 남긴 뒤, 텍스트가 있으면 한 줄 붙인다. 없으면
-// (총평/다음엔 이것을이 모델에게서 빈 문자열로 왔다는 뜻) 카드째 지운다.
-function fillTextCard(card, text, cls) {
+// 보통 카드째 지운다(다음엔 이것을이 모델에게서 빈 문자열로 왔다는 뜻).
+// keepEmpty가 참이면(총평, 문장 카드가 있을 때만 -- fillReportNotes 주석
+// 참고) 지우지 않고 빈 문단을 그대로 둔다 -- .report-summary-text가 이미
+// 3줄만큼의 height를 갖고 있어(round 3 fix 2a) 문단이 비어 있어도 카드의
+// 키는 그대로다.
+function fillTextCard(card, text, cls, keepEmpty) {
   card.replaceChildren(card.children[0]);
-  if (!text) { card.remove(); return; }
+  if (!text && !keepEmpty) { card.remove(); return; }
   const p = document.createElement('p');
   if (cls) p.className = cls;
-  p.textContent = text;
+  p.textContent = text || '';
   card.append(p);
 }
 
@@ -1710,7 +1725,10 @@ function fillRuleSlot(slot, kind) {
   rule.textContent = kind.rule;
   slot.append(rule);
   // C1의 5줄 예산(이름 1 + 규칙 2 + 예문 2 × 1)은 예문이 정확히 2개일 때만
-  // 맞는다 -- 모델이 더 보내도 자리는 늘지 않는다(coordinator review C1).
+  // 맞는다. 모델은 숫자 하나만 고르고(app/notes.py의 kind()), examples는
+  // 저장소 안 카탈로그(data/feedback_notes.json)에서 그대로 읽어 오는
+  // 것이라 실제로는 항상 2개지만, 자리는 그 가정이 깨져도 늘지 않게
+  // 방어적으로 자른다(coordinator review C1).
   for (const ex of (kind.examples || []).slice(0, 2)) {
     const p = document.createElement('p');
     p.className = 'rule-ex';

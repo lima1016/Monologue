@@ -1504,6 +1504,41 @@ test('the rule slot clamps its filled content to the same line budget the skelet
   assert.match(container, /--rule-line-h/, '예약된 높이와 잘림 높이가 같은 커스텀 프로퍼티를 쓴다');
 });
 
+/* Coordinator review round 3, fix 4: the test above only proved --rule-line-h
+ * is mentioned somewhere in .fix-rule -- it would still pass if min-height
+ * read `calc(4 * var(--rule-line-h))` while the skeleton kept building 5
+ * bars. Pin the two numbers against EACH OTHER, not each against a
+ * hardcoded 5, so they can't silently diverge. */
+test("the rule slot's reserved-height multiplier matches its own skeleton line count", () => {
+  resetDom();
+  session.renderReport(REPORT);
+  const row = findByClass($('report-body'), 'fix-row');
+  const slot = findByClass(row, 'fix-rule');
+  const lineCount = findAllByClass(slot, 'skeleton-line').length;
+  const container = ruleBody('.fix-rule');
+  const match = container.match(/min-height:\s*calc\((\d+)\s*\*\s*var\(--rule-line-h\)\)/);
+  assert.ok(match, 'min-height는 calc(N * var(--rule-line-h)) 모양이어야 한다');
+  assert.equal(Number(match[1]), lineCount,
+    '예약된 줄 수(min-height)와 실제로 그리는 스켈레톤 줄 개수가 같아야 한다');
+});
+
+/* Coordinator review round 3, fix 1: zeroing the gap between skeleton bars
+ * (to make the height parity above exact) also let each bar's OWN
+ * background touch its neighbour's, painting one solid slab instead of
+ * separate lines -- the exact symptom the earlier MINOR fix (skeleton on
+ * each line, not the container) was meant to solve, reintroduced from the
+ * other side. dom-shim cannot render this, so read the rule as text: the
+ * paint must be inset from the box it reserves (padding + a clipped
+ * background), not fill it edge to edge. */
+test('the skeleton bars paint inset from their reserved box, not edge to edge', () => {
+  const fixRuleLine = ruleBody('.fix-rule .skeleton-line');
+  assert.match(fixRuleLine, /background-clip:\s*content-box/);
+  assert.match(fixRuleLine, /padding:\s*\S/, '칠하는 자리를 접으려면 padding이 있어야 한다');
+  const cardSkeletonLine = ruleBody('.report-card-skeleton .skeleton-line');
+  assert.match(cardSkeletonLine, /background-clip:\s*content-box/);
+  assert.match(cardSkeletonLine, /padding:\s*\S/);
+});
+
 test('the reserved cards sit in a fixed order: 총평, the sentence card, then 되풀이된 것/잘한 것/다음엔', () => {
   resetDom();
   session.renderReport(REPORT);
@@ -1527,6 +1562,67 @@ test('with no sentence card, 되풀이된 것 still sits right after 총평', ()
     'report-card report-good',
     'report-card report-next',
   ]);
+});
+
+/* Coordinator review round 3, fix 2a: .report-summary-text (the filled 총평
+ * paragraph) needs the same fixed height as its 3-line skeleton, not just a
+ * line-clamp -- a renderer without -webkit-line-clamp support would
+ * otherwise let it grow past 3 lines, and a SHORT summary (one line) would
+ * otherwise sit shorter than the skeleton it replaced. min-height AND
+ * height, matching .rule-text's own fallback for the same reason. */
+test('총평 keeps a fixed 3-line height whatever it says', () => {
+  const rule = ruleBody('.report-card p.report-summary-text');
+  assert.match(rule, /min-height:\s*calc\(3 \* 1\.55em\)/);
+  assert.match(rule, /(?<!min-)height:\s*calc\(3 \* 1\.55em\)/, 'line-clamp 없는 렌더러를 위한 고정 height도 있어야 한다');
+});
+
+/* Coordinator review round 3, fix 2b: 총평 sits right above the sentence
+ * card, the one place above it that can still change shape -- removing it
+ * when the model has nothing to say would still yank ~150px out from under
+ * the learner's reading position. With no sentence card there is nothing
+ * below to move, so removing it there is still honest (this is the
+ * behaviour the pre-existing empty-body test already covers). */
+test('an empty 총평 keeps its reserved card when a sentence card sits below it', () => {
+  resetDom();
+  session.renderReport(REPORT); // has a sentence card
+  session.fillReportNotes({ ...NOTES, summary: '' });
+  const summaryCard = findByClass($('report-body'), 'report-summary');
+  assert.ok(summaryCard, '총평 카드 자체는 남는다');
+  const p = findByClass(summaryCard, 'report-summary-text');
+  assert.ok(p, '높이를 예약하는 문단도 (비어 있더라도) 남는다');
+});
+
+test('an empty 총평 is removed like any other card when there is no sentence card', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, stats: { ...REPORT.stats, sentences: [], wrong: 0 } });
+  session.fillReportNotes({ ...NOTES, summary: '' });
+  assert.equal(findAllByClass($('report-body'), 'report-summary').length, 0);
+});
+
+/* Coordinator review round 3, fix 3: emptying a rule slot (a failed fetch,
+ * or kind === null) must not collapse its reserved height -- that used to
+ * yank ~109px out of EVERY sentence row at once on a multi-sentence report,
+ * worse than the original bug this whole task exists to fix. The old
+ * `.fix-rule:empty { min-height: 0 }` override is gone; read the stylesheet
+ * to confirm nothing re-collapses an empty slot's height. */
+test('an emptied rule slot keeps its reserved height -- no :empty override collapses it', () => {
+  assert.doesNotMatch(css, /\.fix-rule:empty\s*\{[^}]*min-height:\s*0/,
+    '빈 규칙 자리가 예약된 높이를 잃으면 안 된다');
+});
+
+test('after a failure, every rule slot is empty but none of them lose their reserved space', () => {
+  resetDom();
+  session.renderReport({ ...REPORT, stats: { ...REPORT.stats,
+    sentences: [REPORT.stats.sentences[0], { ...REPORT.stats.sentences[0], said: 'x', fixed: 'y' }] } });
+  session.reportNotesFailed();
+  const rows = findAllByClass($('report-body'), 'fix-row');
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    const slot = findByClass(row, 'fix-rule');
+    assert.ok(slot, '자리 자체는 여전히 있다');
+    assert.equal(text(slot), '', '내용은 비어 있다');
+    assert.ok(!slot.className.includes('skeleton'), '스켈레톤은 꺼져 있다');
+  }
 });
 
 /* Coordinator review I3: s.wrong counts every ok===0 turn, but a sentence

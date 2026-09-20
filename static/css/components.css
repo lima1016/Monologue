@@ -358,15 +358,29 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-dim);
   min-height: calc(5 * var(--rule-line-h));
 }
-/* 채울 규칙이 끝내 없는 자리(kind가 null이었거나, 설명 요청 자체가
-   실패한 뒤 emptyRuleSlot이 비운 자리) -- 위 마진과 예약된 높이를 모두
-   접어서, 빈 자리가 문장 카드 안에 빈 줄로 남지 않는다. */
-.fix-rule:empty { margin-top: 0; min-height: 0; }
+/* Coordinator review round 3, fix 3: a rule slot keeps its reserved height
+   once it has one, whatever state it's in -- skeleton, filled, or emptied
+   (kind was null, or the notes fetch failed). A rule collapsing this box's
+   height back to nothing on :empty used to live here; that was the bug --
+   reportNotesFailed() emptying every rule slot on a report with several
+   sentences ripped a whole reserved slot's height out of EACH row at once,
+   worse than before this whole fix existed. A blank rule slot is just blank
+   space inside a card that carries no label of its own (unlike 총평/되풀이된
+   것 등, which DO have a label and so must not be left blank -- see
+   fillTextCard's keepEmpty below) -- so leaving the space is honest and a
+   collapse would be a lie about where things are. */
+/* Coordinator review round 3, fix 1: box-sizing plus a painted inset (the
+   pattern below) draws a bar SMALLER than the box it reserves -- the strip
+   left over stays transparent (the card's own background shows through), so
+   adjacent bars read as separate lines instead of one solid slab, while the
+   OUTER height (what the row's total reservation is built from) is
+   untouched: still exactly --rule-line-h, no gap added between lines. */
 .fix-rule .skeleton-line {
-  display: block; height: var(--rule-line-h); width: 100%;
+  display: block; box-sizing: border-box; height: var(--rule-line-h); width: 100%;
+  padding: 3px 0; background-clip: content-box;
 }
 /* 들쭉날쭉한 너비로 다섯 줄이 하나의 네모가 아니라 텍스트 줄들처럼 읽히게
-   한다(줄 사이 여백은 위 설명대로 아직 없다). */
+   한다. */
 .fix-rule .skeleton-line:nth-child(2) { width: 92%; }
 .fix-rule .skeleton-line:nth-child(3) { width: 76%; }
 .fix-rule .skeleton-line:nth-child(4) { width: 88%; }
@@ -389,7 +403,13 @@ button:disabled { opacity: .45; cursor: not-allowed; }
    너비가 다 다르면 스켈레톤답게 들쭉날쭉해 보이지만, 높이만 예약하면 되므로
    폭은 고정으로 둔다. */
 .report-card-skeleton { --skel-line-h: 1.55em; display: flex; flex-direction: column; gap: 0; }
-.report-card-skeleton .skeleton-line { display: block; height: var(--skel-line-h); width: 100%; }
+/* 위 .fix-rule .skeleton-line과 같은 이유(round 3 fix 1): 칠하는 자리를
+   안으로 접어서, 붙어 있는 줄들이 네모 하나가 아니라 줄들로 보이게 한다 --
+   바깥 높이(자리 예약)는 그대로다. */
+.report-card-skeleton .skeleton-line {
+  display: block; box-sizing: border-box; height: var(--skel-line-h); width: 100%;
+  padding: 3px 0; background-clip: content-box;
+}
 .report-card-skeleton .skeleton-line:last-child { width: 70%; }
 /* Coordinator review, MINOR: .skeleton (base rule, 위쪽) 은 컨테이너
    (.fix-rule.skeleton/.report-card-skeleton.skeleton) 대신 각 줄
@@ -398,12 +418,16 @@ button:disabled { opacity: .45; cursor: not-allowed; }
    하나의 네모로 보인다. 컨테이너의 skeleton 클래스는 JS/테스트가 "아직
    채워지지 않았다"를 읽는 상태 표시로만 남고, 시각적으로는 꺼 둔다. */
 .fix-rule.skeleton, .report-card-skeleton.skeleton { background: none; animation: none; }
-/* Coordinator review, C2: 총평은 문장 카드 위, 사라지지 않는 유일한 카드라
-   3줄 예약(위 .report-card-skeleton, 같은 1.55em)과 정확히 같은 높이로
-   잘려야 한다 -- 안 그러면 모델이 네 문장을 쓰는 순간 그 아래 문장 카드가
-   밀린다. */
+/* Coordinator review, C2 + round 3 fix 2a: 총평은 문장 카드 위, 사라지지
+   않는 유일한 카드라 3줄 예약(위 .report-card-skeleton, 같은 1.55em)과
+   정확히 같은 높이를 늘 유지해야 한다 -- 한 줄짜리 요약이 세 줄 스켈레톤
+   자리에 들어오면서 문장 카드가 46.5px 튀어 오르던 것이 바로 이 규칙이
+   없어서였다. line-clamp를 지원하지 않는 렌더러를 위한 고정 height도
+   .rule-text와 같은 이유로 둔다: line-clamp만으로는 그 렌더러에서 문단이
+   그대로 자라 버린다. */
 .report-card p.report-summary-text {
   margin: 0; line-height: 1.55em;
+  min-height: calc(3 * 1.55em); height: calc(3 * 1.55em);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
   overflow: hidden;
 }
