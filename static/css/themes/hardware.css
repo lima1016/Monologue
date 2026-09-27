@@ -104,6 +104,18 @@
 :root[data-theme="hardware"] .seg { box-shadow: inset 0 0 0 1px var(--line); }
 :root[data-theme="hardware"] .tabs button.on,
 :root[data-theme="hardware"] .seg button.on { background: var(--text); color: var(--surface); }
+/* Keyboard focus: the default orange ring is 2.54:1 on the panel grey, so it
+   is the ink here (14.20:1 on --bg, 16.42:1 on --surface). The chosen tab and
+   segment draw their ring inside the black key (outline-offset -2px), where
+   ink would vanish, so theirs is REC orange (5.60:1 on the black). Black keys
+   whose ring sits outside them (primary, SEND, the correction chip) keep the
+   ink ring on the panel. #btn-resume is restated: components.css colours its
+   ring on the id, which the plain rule can't beat. */
+:root[data-theme="hardware"] :focus-visible,
+:root[data-theme="hardware"] #btn-resume:focus-visible { outline-color: var(--text); }
+:root[data-theme="hardware"] .tabs button.on:focus-visible,
+:root[data-theme="hardware"] .seg button.on:focus-visible,
+:root[data-theme="hardware"] .mypage-tabs [role="tab"][aria-selected="true"]:focus-visible { outline-color: var(--accent); }
 :root[data-theme="hardware"] .theme-card.on,
 :root[data-theme="hardware"] .question-card.on { box-shadow: inset 0 0 0 2px var(--text); }
 

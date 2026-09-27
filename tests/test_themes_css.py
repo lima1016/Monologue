@@ -536,6 +536,37 @@ def test_primary_state_model_sees_the_default_hover():
     assert _primary_states("riso")["hover"] == {"background": "var(--accent-ink)", "color": "var(--on-accent)"}
 
 
+# The keyboard focus ring: components.css draws `:focus-visible` in --accent
+# (and #btn-resume's in --accent again, on an id). A theme may recolour the
+# ring with its own `:root[data-theme="<id>"] :focus-visible` rule and, for
+# the id, its own `#btn-resume:focus-visible`; otherwise the accent it is.
+
+def _ring(theme, selector=":focus-visible"):
+    want = f':root[data-theme="{theme}"] {selector}'
+    colour = "var(--accent)"
+    for media, head, decls in RETRO_RULES[theme]:
+        if media is None and want in [part.strip() for part in head.split(",")] and "outline-color" in decls:
+            colour = decls["outline-color"]
+    return colour
+
+
+@pytest.mark.parametrize("theme", RETRO_IDS)
+@pytest.mark.parametrize("selector", [":focus-visible", "#btn-resume:focus-visible"])
+@pytest.mark.parametrize("bg", ["--bg", "--surface"])
+def test_retro_focus_ring_reads_on_the_page_and_cards(theme, selector, bg):
+    t = resolve(theme, RETRO[theme])
+    # For #btn-resume a theme's plain :focus-visible rule loses to
+    # components.css's id rule, so only the theme's own id rule counts.
+    ring = _ring(theme, selector)
+    ratio = contrast(_paint(t, ring), _c(t, bg))
+    assert ratio >= 3, f"{theme}: {selector} ring {ring} is {ratio:.2f}:1 on {bg}"
+
+
+def test_focus_ring_model_sees_a_theme_that_recolours_it():
+    assert _ring("hardware") == "var(--text)"
+    assert _ring("pixel") == "var(--accent)"
+
+
 # The leak check: every selector in a theme file sits under that theme.
 
 def _selectors(css):
