@@ -373,7 +373,7 @@ def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
 # sets on the idle button carries into hover unless the theme writes its own
 # `:hover:not(:disabled)` rule. Themes join the list as their decoration
 # lands.
-PRIMARY_CHECKED = ["hardware"]
+PRIMARY_CHECKED = ["hardware", "terminal"]
 PRIMARY_STATES = {"idle": "", "hover": ":hover:not(:disabled)", "active": ":active:not(:disabled)"}
 
 
