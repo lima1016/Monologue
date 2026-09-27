@@ -74,29 +74,30 @@
 @media (max-width: 480px) {
   :root[data-theme="hardware"] h1 { font-size: 22px; }
 }
+/* Doto has no Hangul, and a stack that starts with it still takes the space
+   and the "?" from it -- a Korean title came out with dot-matrix gaps and a
+   dot-matrix "?". The h1 is only ever the logo word, so it keeps Doto via
+   --font-display; every h2 in the app is a Korean title and stays Pretendard. */
+:root[data-theme="hardware"] h2 { font-family: var(--font-sans); }
 
-/* ---------- labels: mono ----------
-   The wide uppercase tracking (--label-spacing) is only for the English
-   words this file prints itself (HOST, YOU, TAPE LOG, LIVE, CORRECTION,
-   INPUT LEVEL, REC). The app's own labels, tabs, chips and buttons carry
-   Korean, and 1.5px between Hangul syllables pulls a word apart -- so they
-   keep the mono face (Hangul falls through to Pretendard) at normal
-   tracking. --text-dim, not --text-faint: faint is 3.2:1 on the card grey. :where()
+/* ---------- labels ----------
+   IBM Plex Mono and its wide uppercase tracking (--label-spacing) are only
+   for the English words this file prints itself (HOST, YOU, TAPE LOG, LIVE,
+   CORRECTION, INPUT LEVEL, REC). The app's own labels, tabs, chips, buttons
+   and fields carry Korean: in a stack that starts with the mono face the
+   Hangul falls through to Pretendard but the spaces and punctuation do not,
+   so a label reads as syllables with wide mono gaps between them. They stay
+   in Pretendard at normal tracking.
+   --text-dim, not --text-faint: faint is 3.2:1 on the card grey. :where()
    holds this at (0,2,0) -- a tie with the two screens that colour their
    label, which this file then wins on order, so those two are restated
    after it. */
 :root[data-theme="hardware"] :where(.label) {
-  font-family: var(--font-mono); font-weight: 500;
-  text-transform: var(--label-case); letter-spacing: normal;
+  font-weight: 600; letter-spacing: normal;
   color: var(--text-dim);
 }
 :root[data-theme="hardware"] .today-card .label,
 :root[data-theme="hardware"] .home-target .label { color: var(--accent-ink); }
-:root[data-theme="hardware"] .tabs button,
-:root[data-theme="hardware"] .seg button,
-:root[data-theme="hardware"] .mypage-tabs [role="tab"] {
-  font-family: var(--font-mono);
-}
 /* The pressed key: with no shadows to raise a white tab, the chosen one is a
    black key with light print. */
 :root[data-theme="hardware"] .tabs,
@@ -161,13 +162,15 @@
 :root[data-theme="hardware"] #btn-resume:hover,
 :root[data-theme="hardware"] #review-home-go:hover { background: var(--surface-sunken); }
 
-/* ---------- big numbers in dot matrix ---------- */
+/* ---------- big numbers in dot matrix ----------
+   Only readouts with no space or Korean punctuation in them: figures, a
+   clock, "3일", "85%". The level name ("B1 상위") has a space, so it stays
+   Pretendard; the growth tiles' unit (<small>) is Korean and goes back to it. */
 :root[data-theme="hardware"] .stat .v,
 :root[data-theme="hardware"] .state-nums .v,
 :root[data-theme="hardware"] .growth-tile .v,
 :root[data-theme="hardware"] .timed-big,
-:root[data-theme="hardware"] .lt-big,
-:root[data-theme="hardware"] .lt-cefr {
+:root[data-theme="hardware"] .lt-big {
   font-family: var(--font-display); font-weight: 900; letter-spacing: 0;
 }
 /* The growth tiles clip their number (nowrap, overflow hidden, one 1.2 line).
@@ -177,6 +180,7 @@
 :root[data-theme="hardware"] .growth-tile .v {
   line-height: 1.35; min-height: calc(var(--text-2xl) * 1.35); letter-spacing: -.02em;
 }
+:root[data-theme="hardware"] .growth-tile .v small { font-family: var(--font-sans); letter-spacing: normal; }
 :root[data-theme="hardware"] .ring-num { font-family: var(--font-display); font-weight: 900; }
 
 /* ---------- floating things: a rule instead of a shadow ---------- */
@@ -256,7 +260,6 @@
    take, orange on black for one to fix. */
 :root[data-theme="hardware"] .chip {
   display: inline-flex; align-items: center; gap: 6px;
-  font-family: var(--font-mono); font-weight: 500;
   border: 1px solid var(--line); border-radius: 0;
 }
 :root[data-theme="hardware"] .chip::before {
@@ -286,7 +289,8 @@
 :root[data-theme="hardware"] .chip-block.corr > .label::before {
   content: "CORRECTION ·"; pointer-events: none;
   padding-left: 16px; margin-right: 6px;
-  font-size: 10px; letter-spacing: var(--label-spacing);
+  font-family: var(--font-mono); font-weight: 500; font-size: 10px;
+  text-transform: var(--label-case); letter-spacing: var(--label-spacing);
   background: linear-gradient(var(--accent), var(--accent)) left center / 8px 8px no-repeat;
 }
 :root[data-theme="hardware"] .chip-block.sug > .label::before {
@@ -299,9 +303,6 @@
   max-width: none; margin: 8px 12px 8px var(--tape-gutter);
   border: 1px solid var(--line); border-radius: 0;
   background: var(--suggest-bg);
-}
-:root[data-theme="hardware"] .suggest-title {
-  font-family: var(--font-mono); font-weight: 500;
 }
 
 /* ---------- the goal panel: a labelled instrument panel ---------- */
@@ -364,10 +365,10 @@
   color: var(--on-accent); pointer-events: none;
 }
 
-/* The type-in field is the mockup's: mono, 44px tall, square. */
+/* The type-in field is the mockup's 44px, square box; its placeholder is
+   Korean, so it keeps the body face rather than the mockup's mono. */
 :root[data-theme="hardware"] #text-input {
   flex: 1 1 220px; max-width: none; height: 44px;
-  font-family: var(--font-mono);
 }
 :root[data-theme="hardware"] #btn-send { height: 44px; }
 
