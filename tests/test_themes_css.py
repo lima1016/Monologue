@@ -369,7 +369,9 @@ def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
 # blue and the slate as well (its first faint grey was 2.94:1 there).
 # 브루탈's placeholders and faint hints sit on the yellow page and the pale
 # yellow as well as on white (its first faint grey was 3.99:1 on the yellow).
-DIM_ON_CARDS = ["terminal", "pixel", "brutal"]
+# 옛 맥's hints sit on the grey desktop as well as in its white windows (its
+# first faint grey was 2.9:1 on the desktop).
+DIM_ON_CARDS = ["terminal", "pixel", "brutal", "retro-os"]
 
 
 @pytest.mark.parametrize("theme", DIM_ON_CARDS)
@@ -399,6 +401,19 @@ def test_brutal_marks_read_on_their_blocks(fg, bg):
     assert ratio >= 4.5, f"brutal: {fg} on {bg} is {ratio:.2f}:1"
 
 
+# 옛 맥's desktop is a 4px checker of two greys, and --bg is only their
+# average: text that lands on the desktop has to read on the darker cell too.
+@pytest.mark.parametrize("fg", ["--text", "--text-dim", "--text-faint"])
+def test_retro_os_text_reads_on_both_checker_cells(fg):
+    t = resolve("retro-os", RETRO["retro-os"])
+    body = _block(':root[data-theme="retro-os"] body', rules=RETRO_RULES["retro-os"])
+    cells = re.findall(r"#[0-9a-fA-F]{6}", body["background-image"])
+    assert len(cells) == 2, body["background-image"]
+    for cell in cells:
+        ratio = contrast(_c(t, fg), _hex(cell))
+        assert ratio >= 4.5, f"retro-os: {fg} on the checker's {cell} is {ratio:.2f}:1"
+
+
 # The primary button in each of its states. components.css paints it
 # --on-accent on --accent, and on hover --on-accent on --accent-ink -- a pair
 # no palette rule measures, and 2.46:1 in 녹음기's colours. A retro theme that
@@ -409,7 +424,7 @@ def test_brutal_marks_read_on_their_blocks(fg, bg):
 # sets on the idle button carries into hover unless the theme writes its own
 # `:hover:not(:disabled)` rule. Themes join the list as their decoration
 # lands.
-PRIMARY_CHECKED = ["hardware", "terminal", "pixel", "brutal"]
+PRIMARY_CHECKED = ["hardware", "terminal", "pixel", "brutal", "retro-os"]
 PRIMARY_STATES = {"idle": "", "hover": ":hover:not(:disabled)", "active": ":active:not(:disabled)"}
 
 
