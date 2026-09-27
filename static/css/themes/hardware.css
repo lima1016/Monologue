@@ -10,10 +10,9 @@
    The colour tokens come first; the type, radii and ornament follow, with
    the conversation screen (the one the mockup draws) as the centrepiece.
    Every rule in this file sits under :root[data-theme="hardware"]
-   (tests/test_themes_css.py checks) -- and always under the full
-   `:root[data-theme]` prefix, because this file loads before components.css:
-   a rule here only beats components.css's rule for the same element by
-   being more specific, never by coming later. */
+   (tests/test_themes_css.py checks). The file loads after components.css,
+   so a rule here beats the component rule it restyles on order; only a
+   component rule keyed on an id (#home .modes ...) still needs matching. */
 :root[data-theme="hardware"] {
   color-scheme: light;
   --bg: #e3e2dd;                   /* mockup page panel */
@@ -77,14 +76,17 @@
 }
 
 /* ---------- labels: uppercase mono, wide tracking ----------
-   :where() keeps this at a plain `.label` plus the theme, so a screen's own
-   label colour (.today-card .label and the like) still wins. --text-dim, not
-   --text-faint: faint is 3.2:1 on the card grey. */
+   --text-dim, not --text-faint: faint is 3.2:1 on the card grey. :where()
+   holds this at (0,2,0) -- a tie with the two screens that colour their
+   label, which this file then wins on order, so those two are restated
+   after it. */
 :root[data-theme="hardware"] :where(.label) {
   font-family: var(--font-mono); font-weight: 500;
   text-transform: var(--label-case); letter-spacing: var(--label-spacing);
   color: var(--text-dim);
 }
+:root[data-theme="hardware"] .today-card .label,
+:root[data-theme="hardware"] .home-target .label { color: var(--accent-ink); }
 :root[data-theme="hardware"] .tabs button,
 :root[data-theme="hardware"] .seg button,
 :root[data-theme="hardware"] .mypage-tabs [role="tab"] {
@@ -105,9 +107,8 @@
    turns the print REC orange on black (5.60:1); tests/test_themes_css.py
    measures all three. The default hover here (--on-accent on --accent-ink)
    was 2.46:1. #btn-send is the mockup's SEND itself, so it wears this too.
-   The hover/press rules repeat the components.css hover's own
-   `:hover:not(:disabled)`, which the plain rule above them would tie with and
-   lose to on order. */
+   The plain rule ties components.css's `:hover:not(:disabled)` and wins on
+   order, so without the hover rule below the button would just stay black. */
 :root[data-theme="hardware"] button.primary,
 :root[data-theme="hardware"] #btn-send {
   background: var(--text); color: var(--surface); border-color: var(--text);
@@ -186,9 +187,7 @@
   content: none;
 }
 
-:root[data-theme="hardware"] .msg,
-:root[data-theme="hardware"] .msg.bot,
-:root[data-theme="hardware"] .msg.user {
+:root[data-theme="hardware"] .msg {
   position: relative; counter-increment: tape;
   max-width: none; margin: 0; border-radius: 0; background: none;
   padding: 10px 12px 12px var(--tape-gutter);

@@ -367,11 +367,12 @@ def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
 # --on-accent on --accent, and on hover --on-accent on --accent-ink -- a pair
 # no palette rule measures, and 2.46:1 in 녹음기's colours. A retro theme that
 # restyles the button is measured on what it actually sets. The cascade is
-# modelled for these selectors only: the theme file loads before
-# components.css, so its plain `button.primary` rule ties components.css's
-# hover (0,3,1) and loses -- the hover background is the theme's only if the
-# theme writes its own `:hover:not(:disabled)` rule. Themes join the list as
-# their decoration lands.
+# modelled for these selectors only: the theme file loads after
+# components.css, so its plain `:root[data-theme] button.primary` rule (0,3,1)
+# ties components.css's hover (0,3,1) and wins on order -- whatever the theme
+# sets on the idle button carries into hover unless the theme writes its own
+# `:hover:not(:disabled)` rule. Themes join the list as their decoration
+# lands.
 PRIMARY_CHECKED = ["hardware"]
 PRIMARY_STATES = {"idle": "", "hover": ":hover:not(:disabled)", "active": ":active:not(:disabled)"}
 
@@ -394,6 +395,7 @@ def _primary_states(theme):
     idle = {"background": "var(--accent)", "color": "var(--on-accent)"}
     idle.update({k: v for k, v in _primary_rule(theme, "idle").items() if k in idle})
     hover = {"background": "var(--accent-ink)", "color": idle["color"]}
+    hover.update({k: v for k, v in _primary_rule(theme, "idle").items() if k in hover})
     hover.update({k: v for k, v in _primary_rule(theme, "hover").items() if k in hover})
     active = dict(hover)  # a press happens under the pointer: hover still applies
     active.update({k: v for k, v in _primary_rule(theme, "active").items() if k in active})
@@ -475,17 +477,19 @@ def test_retro_theme_rules_stay_under_their_theme(theme):
     assert _leaks(theme, _read(THEME_DIR / f"{theme}.css")) == []
 
 
-def test_theme_files_load_between_tokens_and_components():
-    """After tokens.css (a theme file's :root[data-theme] ties tokens.css's
-    dark blocks on specificity, so it has to win on order) and before
-    components.css."""
+def test_theme_files_load_after_components():
+    """Last of all: after tokens.css (a theme file's :root[data-theme] ties
+    tokens.css's dark blocks on specificity, so it has to win on order) and
+    after components.css, so a theme's decoration beats the component rule
+    it restyles on order rather than by piling on specificity."""
     head = _read(INDEX).split("</head>", 1)[0]
     links = re.findall(r'<link rel="stylesheet" href="([^"]+)">', head)
     tokens, components = links.index("/css/tokens.css"), links.index("/css/components.css")
+    assert tokens < components
     for theme in RETRO:
         href = f"/css/themes/{theme}.css"
         assert href in links, f"{href} is not linked"
-        assert tokens < links.index(href) < components, f"{href} is out of order"
+        assert components < links.index(href), f"{href} is out of order"
 
 
 @pytest.mark.parametrize("theme", RETRO_IDS)

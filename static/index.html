@@ -30,9 +30,11 @@
 </script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/tokens.css">
-<!-- Retro themes: each file only acts under its own :root[data-theme]. After
-     tokens.css so a theme's palette wins over the dark blocks it ties on
-     specificity. -->
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components.css">
+<!-- Retro themes: each file only acts under its own :root[data-theme]. Last,
+     so a theme's palette wins over the tokens.css dark blocks it ties on
+     specificity, and its decoration wins over components.css on order. -->
 <link rel="stylesheet" href="/css/themes/hardware.css">
 <link rel="stylesheet" href="/css/themes/terminal.css">
 <link rel="stylesheet" href="/css/themes/pixel.css">
@@ -40,8 +42,6 @@
 <link rel="stylesheet" href="/css/themes/retro-os.css">
 <link rel="stylesheet" href="/css/themes/y2k.css">
 <link rel="stylesheet" href="/css/themes/riso.css">
-<link rel="stylesheet" href="/css/base.css">
-<link rel="stylesheet" href="/css/components.css">
 </head>
 <body>
 <header>
