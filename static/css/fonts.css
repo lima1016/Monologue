@@ -16,3 +16,152 @@
      cache, and this screen is opened every day. */
   font-display: swap;
 }
+
+/* Retro theme fonts, same reasoning as Pretendard above -- self-hosted so a
+   theme keeps working on an offline day instead of silently falling back to
+   whatever the OS ships. Every file below is complete (no Latin or KS X 1001
+   subsetting): a subset would look fine in the mockups and then send an
+   uncommon syllable in a user's own sentence to the fallback font mid-word,
+   which is a worse failure than the extra kilobytes. font-weight follows
+   whatever Google Fonts (or the upstream release) actually ships for that
+   family -- a few of these are a single static weight and are simply
+   registered as 400 rather than their nominal display weight.
+
+   family              file(s)                        licence (OFL 1.1)                 theme
+   ------------------- ------------------------------ --------------------------------- -----------
+   Doto                Doto-Variable.woff2 (400 900)  LICENSES/Doto.txt                 hardware (display)
+   IBM Plex Mono       IBMPlexMono-400/500.woff2      LICENSES/IBM Plex Mono.txt        hardware (labels), retro-os (body)
+   VT323               VT323-400.woff2                LICENSES/VT323.txt                terminal (display)
+   D2Coding            D2Coding-400/700.woff2         LICENSES/D2Coding.txt             terminal, retro-os (body + Hangul)
+   Press Start 2P      PressStart2P-400.woff2         LICENSES/Press Start 2P.txt       pixel (display labels)
+   Galmuri11           Galmuri11-400/700.woff2        LICENSES/Galmuri11.txt            pixel, retro-os (body + Hangul)
+   Archivo Black       ArchivoBlack-400.woff2         LICENSES/Archivo Black.txt        brutal (display)
+   Black Han Sans      BlackHanSans-400.woff2         LICENSES/Black Han Sans.txt       brutal, riso (Hangul titles)
+   Michroma            Michroma-400.woff2             LICENSES/Michroma.txt             y2k (logo/display)
+   Anton                Anton-400.woff2                LICENSES/Anton.txt                riso (display)
+   Courier Prime        CourierPrime-400/700.woff2     LICENSES/Courier Prime.txt        riso (body, Latin)
+
+   Note on Black Han Sans: the upstream font itself only draws ~2,350 Hangul
+   syllables (the KS X 1001 set), not the full 11,172 -- that is the font's
+   own design, not a subset we made. A rare syllable in a title will fall
+   back to the next font in the stack even though this file is used whole. */
+
+@font-face {
+  font-family: Doto;
+  src: url("/fonts/Doto-Variable.woff2") format("woff2-variations");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/IBMPlexMono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/IBMPlexMono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: VT323;
+  src: url("/fonts/VT323-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: D2Coding;
+  src: url("/fonts/D2Coding-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: D2Coding;
+  src: url("/fonts/D2Coding-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/fonts/PressStart2P-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Galmuri11;
+  src: url("/fonts/Galmuri11-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Galmuri11;
+  src: url("/fonts/Galmuri11-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Archivo Black";
+  src: url("/fonts/ArchivoBlack-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Black Han Sans";
+  src: url("/fonts/BlackHanSans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Michroma;
+  src: url("/fonts/Michroma-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Anton;
+  src: url("/fonts/Anton-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Courier Prime";
+  src: url("/fonts/CourierPrime-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Courier Prime";
+  src: url("/fonts/CourierPrime-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
