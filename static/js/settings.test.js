@@ -80,7 +80,7 @@ test('the pronunciation script choice is saved with the other reading prefs', as
 
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { THEMES, MODES, applyTheme, initScreenPrefs, readScreenPrefs, watchSystemScheme } from './settings.js';
+import { THEMES, MODES, FIXED_MODE, applyTheme, initScreenPrefs, readScreenPrefs, watchSystemScheme } from './settings.js';
 
 const html = () => document.documentElement;
 
@@ -186,7 +186,10 @@ test('the head script accepts every theme and mode settings.js offers', () => {
   for (const t of THEMES) {
     for (const m of MODES) {
       const attrs = runHeadScript(memoryStorage({ 'screen-theme': t, 'screen-mode': m }));
-      assert.deepEqual(attrs, { 'data-theme': t, 'data-mode': m });
+      const want = t in FIXED_MODE
+        ? { 'data-theme': t, 'data-mode': FIXED_MODE[t], 'data-theme-fixed': '' }
+        : { 'data-theme': t, 'data-mode': m };
+      assert.deepEqual(attrs, want, `${t}/${m}`);
     }
   }
 });
@@ -198,6 +201,98 @@ test('the head script falls back to 보라/밝게 on junk, empty or throwing sto
   assert.deepEqual(runHeadScript(throwingStorage), fallback);
   // No localStorage global at all: the ReferenceError is caught too.
   assert.deepEqual(runHeadScript(null), fallback);
+});
+
+/* ---------- retro themes: brightness fixed per theme ----------
+   The learner's own brightness is kept in storage while a retro theme holds
+   <html data-mode> at its fixed value, and comes back when they leave it. */
+
+const RETRO = ['hardware', 'terminal', 'pixel', 'brutal', 'retro-os', 'y2k', 'riso'];
+const FIXED_NOTE = '이 테마는 밝기가 정해져 있어요';
+
+test('the seven retro themes are offered, each fixed at the spec\'s brightness', () => {
+  for (const t of RETRO) assert.ok(THEMES.includes(t), t);
+  assert.deepEqual(FIXED_MODE, {
+    hardware: 'light', terminal: 'dark', pixel: 'dark', brutal: 'light', 'retro-os': 'light', y2k: 'light', riso: 'light',
+  });
+  // The six colour themes follow the brightness setting as before.
+  for (const t of ['default', 'forest', 'sea', 'lavender', 'ink', 'white']) assert.equal(t in FIXED_MODE, false, t);
+});
+
+test('choosing a retro theme holds data-mode at its brightness but saves the learner\'s own', () => {
+  const s = memoryStorage();
+  const applied = withStorage(s, () => applyTheme('terminal', 'light'));
+  assert.equal(html().getAttribute('data-theme'), 'terminal');
+  assert.equal(html().getAttribute('data-mode'), 'dark');
+  assert.notEqual(html().getAttribute('data-theme-fixed'), null);
+  assert.deepEqual(s.data, { 'screen-theme': 'terminal', 'screen-mode': 'light' });
+  assert.deepEqual(applied, { theme: 'terminal', mode: 'light' });
+});
+
+test('while a retro theme is on, the brightness buttons are disabled and the note says why', () => {
+  withStorage(memoryStorage(), () => applyTheme('pixel', 'auto'));
+  for (const m of MODES) {
+    assert.equal($(`mode-${m}`).disabled, true, m);
+    // What is pressed is what the screen shows: 어둡게.
+    assert.equal($(`mode-${m}`).getAttribute('aria-pressed'), String(m === 'dark'), m);
+  }
+  assert.equal($('mode-fixed-note').textContent, FIXED_NOTE);
+  assert.equal($('theme-pixel').getAttribute('aria-pressed'), 'true');
+});
+
+test('leaving a retro theme brings back the saved brightness and re-enables the buttons', () => {
+  const s = memoryStorage();
+  withStorage(s, () => {
+    html().setAttribute('data-theme', 'forest');
+    html().setAttribute('data-mode', 'auto');
+    initScreenPrefs();
+    $('theme-brutal').listeners.click.at(-1)();
+    assert.equal(html().getAttribute('data-mode'), 'light');
+    $('theme-terminal').listeners.click.at(-1)();
+    assert.equal(html().getAttribute('data-mode'), 'dark');
+    assert.equal(s.data['screen-mode'], 'auto');
+    $('theme-sea').listeners.click.at(-1)();
+  });
+  assert.equal(html().getAttribute('data-theme'), 'sea');
+  assert.equal(html().getAttribute('data-mode'), 'auto');
+  assert.equal(html().getAttribute('data-theme-fixed'), null);
+  for (const m of MODES) assert.equal($(`mode-${m}`).disabled, false, m);
+  assert.equal($('mode-auto').getAttribute('aria-pressed'), 'true');
+  assert.equal($('mode-fixed-note').textContent, '');
+  assert.deepEqual(s.data, { 'screen-theme': 'sea', 'screen-mode': 'auto' });
+});
+
+test('a page that opens on a retro theme still knows the brightness to go back to', () => {
+  // What the head script leaves behind for a saved terminal + 밝게.
+  const s = memoryStorage({ 'screen-theme': 'terminal', 'screen-mode': 'light' });
+  withStorage(s, () => {
+    Object.assign(html().attributes, runHeadScript(s));
+    initScreenPrefs();
+    assert.equal($('mode-dark').disabled, true);
+    assert.equal($('mode-fixed-note').textContent, FIXED_NOTE);
+    $('theme-white').listeners.click.at(-1)();
+  });
+  assert.equal(html().getAttribute('data-mode'), 'light');
+  assert.equal(html().getAttribute('data-theme-fixed'), null);
+});
+
+test('opening on a retro theme with unreadable storage falls back to 밝게 on the way out', () => {
+  withStorage(throwingStorage, () => {
+    html().setAttribute('data-theme', 'pixel');
+    html().setAttribute('data-mode', 'dark');
+    html().setAttribute('data-theme-fixed', '');
+    initScreenPrefs();
+    $('theme-ink').listeners.click.at(-1)();
+  });
+  assert.equal(html().getAttribute('data-theme'), 'ink');
+  assert.equal(html().getAttribute('data-mode'), 'light');
+});
+
+test('a colour theme leaves the note line empty (the line itself stays in place)', () => {
+  withStorage(memoryStorage(), () => applyTheme('lavender', 'dark'));
+  assert.equal($('mode-fixed-note').textContent, '');
+  assert.equal($('mode-fixed-note').hidden, false);
+  assert.equal(html().getAttribute('data-theme-fixed'), null);
 });
 
 /* ---------- the tab icon follows 자동 across an OS scheme flip ----------

@@ -1,0 +1,575 @@
+/* 옛 맥 (retro-os) -- brightness fixed: 밝게.
+
+   1-bit desktop. Colours from the mockup (retro-themes-mockups/retro-os.html):
+   the checkerboard averages #9A9A9A (its #8C8C8C/#A6A6A6 pattern is
+   decoration), windows #FFF with #000 frames and 3px #000 shadows, your
+   line inverted to black. The accent is the black. The mockup is colourless;
+   correction and suggestion get the smallest colour that keeps them apart --
+   a dark red and a dark green, on barely tinted grounds.
+
+   The colour tokens come first; the type, borders and ornament follow,
+   with the conversation screen (the one the mockup draws) as the
+   centrepiece. Every rule in this file sits under
+   :root[data-theme="retro-os"] (tests/test_themes_css.py checks). The file
+   loads after components.css, so its rules win on order. */
+:root[data-theme="retro-os"] {
+  color-scheme: light;
+  --bg: #9a9a9a;                   /* mockup desktop, averaged */
+  --surface: #ffffff;              /* 2.81:1 on --bg; mockup windows */
+  --surface-sunken: #eeeeee;
+  --line: #000000;                 /* mockup frames */
+  --text: #000000;                 /* 7.46:1 on --bg, 21.00:1 on --surface; mockup ink */
+  --text-dim: #1a1a1a;             /* 6.19:1 on --bg, 5.18:1 on the checker's dark #8C8C8C */
+  --text-faint: #262626;           /* 5.38:1 on --bg, 4.50:1 on #8C8C8C; #555 was 2.9:1 on the desktop */
+  --accent: #000000;               /* mockup your line / Record */
+  --accent-soft: #d4d4d4;
+  --accent-ink: #000000;           /* 14.17:1 on --accent-soft */
+  --on-accent: #ffffff;            /* 21.00:1 on --accent; mockup your line */
+  --correct: #a00000;
+  --correct-bg: #f3e1e1;
+  --correct-ink: #5c0000;          /* 11.46:1 on --correct-bg */
+  --suggest: #006b00;
+  --suggest-bg: #e1efe1;
+  --suggest-ink: #003300;          /* 11.97:1 on --suggest-bg */
+  --warn-bg: rgba(255, 255, 255, .85);
+  --warn-ink: #000000;             /* 18.40:1 on --warn-bg over --bg */
+  --shadow: 2px 2px 0 #000000;     /* mockup dialog */
+  --shadow-lift: 3px 3px 0 #000000; /* mockup windows */
+}
+
+/* ---------- type, borders, radii ----------
+   Galmuri11 (a Korean pixel face) sets the titles, the logo, the keys, the
+   tabs and the window titles; D2Coding (Korean monospace) is the body, the
+   messages and the fields. Both draw Hangul, so either can lead a stack
+   that holds Korean. Windows are square in 2px #000 frames; keys are the
+   classic rounded rectangle (8px). */
+:root[data-theme="retro-os"] {
+  --font-sans: D2Coding, Pretendard, monospace;
+  --font-display: Galmuri11, D2Coding, Pretendard, sans-serif;
+  --font-mono: D2Coding, monospace;
+  --border-w: 2px;
+  --radius-sm: 8px;                 /* mockup Send / OK keys */
+  --radius: 0;                      /* mockup windows */
+  --radius-lg: 0;
+  --radius-pill: 8px;               /* a chip is a small key here */
+  --shadow-hard: 3px 3px 0 #000000; /* mockup windows */
+  --label-case: none;
+  --label-spacing: normal;
+  /* The title bar's rules: 1px black every 3px (mockup). */
+  --ro-stripes: repeating-linear-gradient(#000000 0 1px, transparent 1px 3px);
+  /* The close box, as background layers laid over the stripes: a 14px box
+     in a 2px frame, the stripes cleared 4px to its right. */
+  --ro-close: linear-gradient(#ffffff, #ffffff) 2px 50% / 10px 10px no-repeat,
+              linear-gradient(#000000, #000000) 0 50% / 14px 14px no-repeat,
+              linear-gradient(#ffffff, #ffffff) 0 0 / 18px 100% no-repeat;
+  /* Keyboard focus for the keys whose outline is already their second
+     frame: a third ring further out. */
+  --ro-focus: 0 0 0 6px #ffffff, 0 0 0 8px #000000;
+}
+:root[data-theme="retro-os"] ::selection { background: #000000; color: #ffffff; }
+:root[data-theme="retro-os"] a { color: var(--text); }
+
+/* ---------- the desktop ----------
+   The mockup's 4px grey checker behind everything. */
+:root[data-theme="retro-os"] body {
+  background-color: var(--bg);
+  background-image: repeating-conic-gradient(#8c8c8c 0% 25%, #a6a6a6 0% 50%);
+  background-size: 4px 4px;
+}
+
+/* ---------- header: the menu bar ----------
+   A white bar 32px high across the whole width with a 2px rule under it
+   (the mockup's is 30px; 마이페이지 and 설정 need two more). The bar is a
+   pseudo-element stretched over the body's side padding and laid behind
+   the header, so nothing is clipped and nothing overflows. The logo is the
+   waveform in square black bars and "Monologue" in Galmuri11 bold 15px;
+   마이페이지 and 설정 are menu titles: bare words that invert under the
+   pointer. */
+:root[data-theme="retro-os"] header { height: 32px; padding: 0; border-bottom: 0; }
+:root[data-theme="retro-os"] header::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  top: 0; bottom: -2px; left: calc(-1 * var(--space-6)); right: calc(-1 * var(--space-6));
+  background: var(--surface); border-bottom: 2px solid var(--line);
+}
+:root[data-theme="retro-os"] h1 {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: 0;
+}
+:root[data-theme="retro-os"] .brand { gap: 8px; color: var(--text); }
+:root[data-theme="retro-os"] .brand-mark { width: 16px; height: 16px; color: var(--text); shape-rendering: crispEdges; }
+:root[data-theme="retro-os"] .brand-mark rect { rx: 0; ry: 0; }
+:root[data-theme="retro-os"] .status { gap: 2px; }
+:root[data-theme="retro-os"] .status button {
+  background: transparent; color: var(--text); border: 0; border-radius: 0; box-shadow: none;
+  padding: 4px 10px; font-family: var(--font-display); font-size: 15px; line-height: 1.55;
+}
+:root[data-theme="retro-os"] .status button:hover:not(:disabled),
+:root[data-theme="retro-os"] .status button:active:not(:disabled) {
+  background: var(--accent); color: var(--on-accent);   /* 21:1, the menu highlight */
+}
+/* The toast sits under the header by arithmetic (components.css): here the
+   bar is 32px and its rule 2px. */
+:root[data-theme="retro-os"] .toast { top: calc(32px + 2px + var(--space-2)); }
+@media (max-width: 480px) {
+  :root[data-theme="retro-os"] .status button { padding-left: 6px; padding-right: 6px; }
+}
+
+/* ---------- titles, labels, figures ----------
+   Titles in Galmuri11 and the ink rather than the default's dim grey, at
+   normal tracking (the default's negative em tracking crushes a pixel
+   face). Labels in Galmuri11 12px -- the face is drawn on an 11-12px grid. */
+:root[data-theme="retro-os"] h2,
+:root[data-theme="retro-os"] .report-wait-title,
+:root[data-theme="retro-os"] #home-greeting,
+:root[data-theme="retro-os"] .mypage-head h2,
+:root[data-theme="retro-os"] .today-title,
+:root[data-theme="retro-os"] .mode .n,
+:root[data-theme="retro-os"] #report-headline,
+:root[data-theme="retro-os"] .state-level-name {
+  font-family: var(--font-display); letter-spacing: normal; color: var(--text);
+}
+:root[data-theme="retro-os"] .label {
+  font-family: var(--font-display); font-size: 12px; color: var(--text); letter-spacing: normal;
+}
+:root[data-theme="retro-os"] .stat .v,
+:root[data-theme="retro-os"] .state-nums .v,
+:root[data-theme="retro-os"] .growth-tile .v,
+:root[data-theme="retro-os"] .timed-big,
+:root[data-theme="retro-os"] .lt-big,
+:root[data-theme="retro-os"] .lt-cefr {
+  font-family: var(--font-display); letter-spacing: 0;
+}
+:root[data-theme="retro-os"] .ring-num { font-family: var(--font-display); }
+
+/* ---------- windows ----------
+   Every big card is a white window: 2px #000 frame, 3px 3px 0 #000 shadow,
+   square. The small ones (list tiles, the toast) take the mockup dialog's
+   2px shadow. */
+:root[data-theme="retro-os"] .panel,
+:root[data-theme="retro-os"] .home-hero,
+:root[data-theme="retro-os"] .report-card,
+:root[data-theme="retro-os"] .lt-card,
+:root[data-theme="retro-os"] .timed-card,
+:root[data-theme="retro-os"] .shadow-card,
+:root[data-theme="retro-os"] .report-wait-card,
+:root[data-theme="retro-os"] .side-panel,
+:root[data-theme="retro-os"] .growth-block,
+:root[data-theme="retro-os"] .level-strip,
+:root[data-theme="retro-os"] dialog {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 0;
+  box-shadow: var(--shadow-hard);
+}
+:root[data-theme="retro-os"] .review-card,
+:root[data-theme="retro-os"] .growth-tile,
+:root[data-theme="retro-os"] .resume-box,
+:root[data-theme="retro-os"] .coach,
+:root[data-theme="retro-os"] .growth-tip,
+:root[data-theme="retro-os"] .home-target,
+:root[data-theme="retro-os"] .recommend,
+:root[data-theme="retro-os"] .toast {
+  border: 2px solid var(--line); border-radius: 0; box-shadow: var(--shadow);
+}
+:root[data-theme="retro-os"] .toast { background: var(--surface); color: var(--text); }
+/* The folds on home clip their card (overflow: hidden); the card leaves its
+   shadow room inside the fold. */
+:root[data-theme="retro-os"] .resume-clip > .resume-box,
+:root[data-theme="retro-os"] .review-home-clip > .panel,
+:root[data-theme="retro-os"] .leveltest-home-clip > .panel { margin: 0 3px 3px 0; }
+/* Below 900px the hero lets go of its cards and the recommendation wears
+   the frame itself. */
+@media (max-width: 900px) {
+  :root[data-theme="retro-os"] #today-card {
+    border: 2px solid var(--line); box-shadow: var(--shadow-hard);
+  }
+}
+
+/* The title bar: the window's title centred between two runs of striped
+   rules, the close box at the left end, a 2px rule under it. Drawn on the
+   heading a window already has (the goal panel's title, a dialog's h2),
+   pulled out to the window's edges. The runs are the heading's own
+   ::before/::after, so a longer title only shortens them. */
+:root[data-theme="retro-os"] #panel-title,
+:root[data-theme="retro-os"] dialog > h2:first-child {
+  display: flex; align-items: center; gap: 10px;
+  height: 28px; padding: 0 8px; border-bottom: 2px solid var(--line);
+  font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1;
+  color: var(--text); letter-spacing: normal; white-space: nowrap;
+}
+:root[data-theme="retro-os"] #panel-title::before,
+:root[data-theme="retro-os"] #panel-title::after,
+:root[data-theme="retro-os"] dialog > h2:first-child::before,
+:root[data-theme="retro-os"] dialog > h2:first-child::after {
+  content: ""; flex: 1 1 0; min-width: 8px; height: 16px; pointer-events: none;
+  background: var(--ro-stripes);
+}
+:root[data-theme="retro-os"] #panel-title::before,
+:root[data-theme="retro-os"] dialog > h2:first-child::before {
+  min-width: 22px; background: var(--ro-close), var(--ro-stripes);
+}
+:root[data-theme="retro-os"] dialog > h2:first-child {
+  margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) var(--space-5);
+}
+
+/* ---------- keys ----------
+   Every ordinary button is the mockup's Send: white, 2px black, the 8px
+   classic corner, its label in Galmuri11. Pointing at one greys it (#EEE,
+   ink 18.10:1); a press inverts it the way the old desktop did (white on
+   black, 21:1) -- colour only, so nothing moves. Link-like, grouped and
+   tile buttons are left out here and styled below. The exclusions are
+   chained :not()s inside :where(), so the rule stays at (0,2,1). */
+:root[data-theme="retro-os"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)) {
+  background: var(--surface); color: var(--text); border: 2px solid var(--line);
+  border-radius: var(--radius-sm); box-shadow: none; font-family: var(--font-display);
+}
+:root[data-theme="retro-os"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)):hover:not(:disabled) {
+  background: var(--surface-sunken);
+}
+:root[data-theme="retro-os"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)):active:not(:disabled) {
+  background: var(--accent); color: var(--on-accent);
+}
+/* 삭제 keys keep their correction tint (ink 11.46:1) in the black frame. */
+:root[data-theme="retro-os"] button.danger,
+:root[data-theme="retro-os"] button.danger:hover:not(:disabled) {
+  background: var(--correct-bg); color: var(--correct-ink); border-color: var(--line);
+}
+
+/* Primary is the classic default button: the same white key with a second
+   2px frame 2px outside it (the mockup's OK and Record). Pointing greys it
+   (18.10:1), a press inverts it (21:1); tests/test_themes_css.py measures
+   all three. Its outline is its frame, so keyboard focus adds a third ring
+   further out. 시작 drops its lifted shadow: the double frame marks it. */
+:root[data-theme="retro-os"] button.primary {
+  background: var(--surface); color: var(--text); border-color: var(--line);
+  outline: 2px solid var(--line); outline-offset: 2px;
+}
+:root[data-theme="retro-os"] button.primary:hover:not(:disabled) {
+  background: var(--surface-sunken); color: var(--text);
+}
+:root[data-theme="retro-os"] button.primary:active:not(:disabled) {
+  background: var(--accent); color: var(--on-accent);
+}
+:root[data-theme="retro-os"] button.primary:focus-visible { box-shadow: var(--ro-focus); }
+:root[data-theme="retro-os"] #btn-start { box-shadow: none; }
+:root[data-theme="retro-os"] #btn-start:focus-visible { box-shadow: var(--ro-focus); }
+
+/* Link-like words: ink, and the grey under the pointer. */
+:root[data-theme="retro-os"] #btn-resume,
+:root[data-theme="retro-os"] #review-home-go { color: var(--text); }
+:root[data-theme="retro-os"] #btn-resume:hover,
+:root[data-theme="retro-os"] #review-home-go:hover { background: var(--surface-sunken); }
+:root[data-theme="retro-os"] button.meaning:hover { color: var(--text); text-decoration: underline; }
+
+/* ---------- tiles you pick from ----------
+   Small white windows (2px frame, 2px shadow). Pointing greys one; the
+   chosen one is the grey in the default button's double frame (ink
+   14.17:1, the dim ink 11.74:1). Keyboard focus is a dashed ring, so it
+   never reads as the chosen frame. */
+:root[data-theme="retro-os"] .mode,
+:root[data-theme="retro-os"] .theme-card,
+:root[data-theme="retro-os"] .question-card,
+:root[data-theme="retro-os"] .recent-theme {
+  background: var(--surface); color: var(--text); border: 2px solid var(--line); border-radius: 0;
+  box-shadow: var(--shadow);
+}
+:root[data-theme="retro-os"] .theme-card:hover:not(:disabled):not(.on),
+:root[data-theme="retro-os"] .question-card:hover:not(:disabled):not(.on),
+:root[data-theme="retro-os"] .recent-theme:hover:not(:disabled),
+:root[data-theme="retro-os"] #home .modes .mode:hover { background: var(--surface-sunken); border-color: var(--line); }
+:root[data-theme="retro-os"] .theme-card.on,
+:root[data-theme="retro-os"] .question-card.on {
+  background: var(--accent-soft); box-shadow: none;
+  outline: 2px solid var(--line); outline-offset: 2px;
+}
+:root[data-theme="retro-os"] .theme-card.on .s,
+:root[data-theme="retro-os"] .question-card.on .m,
+:root[data-theme="retro-os"] .question-card.on .h { color: var(--accent-ink); }
+:root[data-theme="retro-os"] .mode:focus-visible,
+:root[data-theme="retro-os"] .theme-card:focus-visible,
+:root[data-theme="retro-os"] .question-card:focus-visible,
+:root[data-theme="retro-os"] .recent-theme:focus-visible { outline: 2px dashed var(--line); outline-offset: 3px; }
+:root[data-theme="retro-os"] .theme-card.on:focus-visible,
+:root[data-theme="retro-os"] .question-card.on:focus-visible {
+  outline: 2px solid var(--line); outline-offset: 2px; box-shadow: var(--ro-focus);
+}
+/* The mode icon: the "!" icon's rounded square. */
+:root[data-theme="retro-os"] .mode .ic { border: 2px solid var(--line); border-radius: 6px; }
+
+/* ---------- tabs and segments: classic tab buttons ----------
+   A row of tabs with rounded tops standing on a 2px rule. The others are
+   the grey (ink 14.17:1); the chosen one is white and open at the bottom --
+   a 2px white shadow covers the rule under it, so it joins what it names.
+   Colour and shadow only, so choosing one never moves the row. */
+:root[data-theme="retro-os"] .tabs,
+:root[data-theme="retro-os"] .seg {
+  background: transparent; padding: 0; gap: 2px; border-radius: 0; box-shadow: none;
+  border-bottom: 2px solid var(--line);
+}
+:root[data-theme="retro-os"] .tabs button,
+:root[data-theme="retro-os"] .seg button {
+  background: var(--accent-soft); color: var(--text);
+  border: 2px solid var(--line); border-bottom: 0; border-radius: 6px 6px 0 0;
+  font-family: var(--font-display);
+}
+:root[data-theme="retro-os"] .tabs button:hover:not(.on):not(:disabled),
+:root[data-theme="retro-os"] .seg button:hover:not(.on):not(:disabled) { background: var(--surface-sunken); }
+:root[data-theme="retro-os"] .tabs button.on,
+:root[data-theme="retro-os"] .seg button.on {
+  background: var(--surface); color: var(--text); box-shadow: 0 2px 0 var(--surface);
+}
+/* My page's list of sections: the chosen one inverted, as a selected row
+   was (21:1). */
+:root[data-theme="retro-os"] .mypage-tabs [role="tab"] { color: var(--text); font-family: var(--font-display); }
+:root[data-theme="retro-os"] .mypage-tabs [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+:root[data-theme="retro-os"] .mypage-tabs [aria-selected="true"] .tab-n { color: var(--on-accent); }
+:root[data-theme="retro-os"] .mypage-tabs [role="tab"][aria-selected="true"]:focus-visible {
+  outline-color: var(--on-accent); outline-offset: -4px;
+}
+
+/* ---------- fields ----------
+   The mockup's type-in box: white, a 1px black line, square, a 1px grey
+   inset along the top and left. */
+:root[data-theme="retro-os"] input[type=text],
+:root[data-theme="retro-os"] select {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 0;
+  box-shadow: inset 1px 1px 0 #777777; font-family: var(--font-sans);
+}
+:root[data-theme="retro-os"] input::placeholder { color: var(--text-faint); opacity: 1; }
+
+/* ---------- bars, dots, rings ----------
+   The default draws a track in --line and its fill in --accent; here both
+   are #000, so the track turns white in a 1px frame. */
+:root[data-theme="retro-os"] .tag-bar .track,
+:root[data-theme="retro-os"] .lt-bar,
+:root[data-theme="retro-os"] .lt-level-track {
+  height: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 0;
+}
+:root[data-theme="retro-os"] .tag-bar .fill,
+:root[data-theme="retro-os"] .lt-level-fill { background: var(--accent); border-radius: 0; }
+:root[data-theme="retro-os"] .ring-track { stroke: var(--accent-soft); }
+:root[data-theme="retro-os"] .ring-fill { stroke: var(--accent); stroke-linecap: butt; }
+:root[data-theme="retro-os"] .week-days .day .dot {
+  border-radius: 0; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+}
+:root[data-theme="retro-os"] .week-days .day.practiced .dot { background: var(--accent); }
+:root[data-theme="retro-os"] .coach .skeleton { background: var(--accent-soft); }
+:root[data-theme="retro-os"] .growth-chart .grid { stroke-opacity: .25; }
+:root[data-theme="retro-os"] .growth-chart .series-line { stroke-linecap: square; stroke-linejoin: miter; }
+:root[data-theme="retro-os"] .dot,
+:root[data-theme="retro-os"] .timed-dot,
+:root[data-theme="retro-os"] .lt-dot,
+:root[data-theme="retro-os"] .heat-swatch,
+:root[data-theme="retro-os"] .thinking i { border-radius: 0; }
+:root[data-theme="retro-os"] .thinking i { width: 6px; height: 6px; background: var(--text); }
+
+/* ---------- conversation: the window ----------
+   The conversation column is the mockup's big window: white, 2px frame,
+   3px shadow, a striped title bar with the close box. The bar is the
+   column's ::before and carries no title -- the goal panel beside it does.
+   The shadowing card inside it lets go of its own frame. */
+:root[data-theme="retro-os"] .conversation-col {
+  background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow-hard);
+  padding: 0 14px 14px;
+}
+:root[data-theme="retro-os"] .conversation-col::before {
+  content: ""; display: block; height: 28px; margin: 0 -14px 14px; padding: 0 8px; pointer-events: none;
+  border-bottom: 2px solid var(--line);
+  background:
+    linear-gradient(#ffffff, #ffffff) 2px 50% / 10px 10px no-repeat,
+    linear-gradient(#000000, #000000) 0 50% / 14px 14px no-repeat,
+    linear-gradient(#ffffff, #ffffff) 0 0 / 18px 100% no-repeat,
+    repeating-linear-gradient(#000000 0 1px, transparent 1px 3px) 0 5px / 100% 16px no-repeat;
+  background-origin: content-box; background-clip: content-box;
+}
+:root[data-theme="retro-os"] #conversation { margin: 0; }
+:root[data-theme="retro-os"] .conversation-col .shadow-card {
+  border: 0; box-shadow: none; background: none; padding: 0;
+}
+
+/* The messages: the host's in a 1px black box, yours inverted -- white on
+   black (21:1). 14px text at 1.45, 12px between entries, the speaker's name
+   in bold 12px above the words (the mockup's Host: / You:). */
+:root[data-theme="retro-os"] .msg {
+  border: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  margin: 0 0 12px; padding: 8px 10px; font-size: 14px; line-height: 1.45;
+}
+:root[data-theme="retro-os"] .msg.bot { max-width: 80%; background: var(--surface); color: var(--text); }
+:root[data-theme="retro-os"] .msg.user {
+  max-width: 82%; margin-left: auto; background: var(--accent); color: var(--on-accent);
+}
+:root[data-theme="retro-os"] .msg::before {
+  display: block; pointer-events: none;
+  font-family: var(--font-sans); font-size: 12px; font-weight: 700; line-height: 1.4;
+}
+:root[data-theme="retro-os"] .msg.bot::before { content: "Host:"; content: "Host:" / ""; }
+:root[data-theme="retro-os"] .msg.user::before { content: "You:"; content: "You:" / ""; }
+:root[data-theme="retro-os"] .msg.user.undoable:hover { outline: 2px solid var(--line); outline-offset: 2px; }
+:root[data-theme="retro-os"] .play-mine { font-size: 12px; }
+
+/* ---------- the verdict under You: ----------
+   A clean take is a small key under the box, on the right; what it opens
+   are 1px-framed notes, each label in its note's dark ink. */
+:root[data-theme="retro-os"] .chip-row {
+  max-width: 82%; margin: 0 0 12px auto;
+  display: flex; flex-direction: column; align-items: flex-end;
+}
+:root[data-theme="retro-os"] .chip-detail { align-self: stretch; }
+:root[data-theme="retro-os"] .chip {
+  background: var(--surface); color: var(--text);
+  border: 2px solid var(--line); border-radius: var(--radius-sm);
+  padding: 3px 10px; font-family: var(--font-display); font-size: 12px; font-weight: 400;
+}
+:root[data-theme="retro-os"] .chip.ok:hover { background: var(--surface-sunken); }
+:root[data-theme="retro-os"] .chip.ok:active { background: var(--accent); color: var(--on-accent); }
+:root[data-theme="retro-os"] .chip-block {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 0; padding: 8px 10px; font-size: 13px;
+}
+:root[data-theme="retro-os"] .chip-block.corr > .label { color: var(--correct-ink); }   /* 14.43:1 */
+:root[data-theme="retro-os"] .chip-block.sug > .label { color: var(--suggest-ink); }    /* 14.25:1 */
+
+/* ---------- the correction: the "!" dialog box ----------
+   The mockup's alert: a white box across the window in a 2px frame with a
+   2px shadow, the "!" in a 30px rounded square at the top left, the text
+   in a column beside it. The verdict chip is the dialog's title
+   ("고칠 곳 · 관사", Galmuri11 bold 16px) behind a disclosure triangle
+   that turns when it opens; opened, the box reads as the mockup's -- the
+   fixed sentence in bold, the explanation, the other wording, and the
+   re-speak key in the default button's double frame at the bottom right.
+   The re-speak row is display: contents so the fixed sentence can lead. */
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) {
+  display: block; position: relative; width: 100%; max-width: none; margin: 0 0 12px;
+  background: var(--surface); color: var(--text);
+  border: 2px solid var(--line); box-shadow: var(--shadow); padding: 10px 10px 10px 50px;
+}
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix)::before {
+  content: "!"; content: "!" / ""; position: absolute; left: 10px; top: 10px; pointer-events: none;
+  display: grid; place-items: center; width: 30px; height: 30px;
+  border: 2px solid var(--line); border-radius: 6px;
+  font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1;
+}
+:root[data-theme="retro-os"] .chip.fix {
+  display: block; width: 100%; min-height: 30px; text-align: left;
+  background: none; color: var(--text); border: 0; border-radius: 0; padding: 5px 0;
+  font-size: 16px; font-weight: 700; line-height: 1.25;
+}
+:root[data-theme="retro-os"] .chip.fix::before {
+  content: ""; display: inline-block; width: 0; height: 0; margin: 0 8px 1px 0; pointer-events: none;
+  border-style: solid; border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent currentColor;
+  transition: transform var(--dur-fast) ease;
+}
+:root[data-theme="retro-os"] .chip.fix[aria-expanded="true"]::before { transform: rotate(90deg); }
+:root[data-theme="retro-os"] .chip.fix:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .chip-detail-inner {
+  display: flex; flex-direction: column; gap: 6px;
+}
+/* An empty first item, so whatever leads the opened box sits one gap (6px)
+   under the title whichever block it is. */
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .chip-detail-inner::before {
+  content: ""; height: 0; order: 0; pointer-events: none;
+}
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .chip-detail-inner > * { margin-top: 0; }
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .respeak-row { display: contents; }
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .respeak-target {
+  order: 1; padding: 0; font-size: 14px; font-weight: 700; line-height: 1.4;
+}
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .chip-block {
+  margin: 0; padding: 0; border: 0; background: none; color: var(--text);
+  font-size: 13px; line-height: 1.45;
+}
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .chip-block.corr { order: 2; }
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .chip-block.sug { order: 3; }
+/* The re-speak key: the mockup's OK -- 28px high, the 8px corner, a second
+   frame 2px outside. The detail clips (overflow: hidden), so the key keeps
+   4px clear on every side for that outer frame. */
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .respeak {
+  order: 4; align-self: flex-end; margin: 4px;
+  min-height: 28px; padding: 2px 12px; font-size: 13px;
+  outline: 2px solid var(--line); outline-offset: 2px;
+}
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .respeak:focus-visible {
+  outline: 2px dashed var(--line); outline-offset: 2px;
+}
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .respeak-result,
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .respeak-result.good,
+:root[data-theme="retro-os"] .chip-row:has(> .chip.fix) .respeak-result.bad {
+  order: 5; margin: 0; font-weight: 700;
+}
+
+/* 뭐라고 하지?: a small dialog under the host's, on the left. */
+:root[data-theme="retro-os"] .suggest-card {
+  max-width: 82%; margin: 0 auto 12px 0;
+  background: var(--surface); border: 2px solid var(--line); border-radius: 0;
+  box-shadow: var(--shadow); padding: 8px 10px;
+}
+:root[data-theme="retro-os"] .suggest-title {
+  font-family: var(--font-display); font-size: 12px; font-weight: 700; color: var(--suggest-ink);
+}
+
+/* ---------- the goal panel: a window with a title ----------
+   The panel's title (목표 / 대본 / 쉐도잉) is its title bar; the current
+   step is highlighted the old way, inverted (21:1). */
+:root[data-theme="retro-os"] .side-panel { padding: 0 14px 14px; font-size: 13px; }
+:root[data-theme="retro-os"] #panel-title { margin: 0 -14px 12px; }
+:root[data-theme="retro-os"] #panel-body li { border-radius: 0; }
+:root[data-theme="retro-os"] #panel-body li.current { background: var(--accent); color: var(--on-accent); }
+
+/* ---------- the deck: a window with the Record key ----------
+   As the mockup: a white window under the conversation, the Record key on
+   the left with the hint beside it, the type-in row with Send underneath.
+   It stands 10px off the bottom edge so its frame and shadow show. Grid
+   placement only -- #mic-hint keeps its two-line box and #btn-cancel its
+   held place, so the dock never changes height when a listen starts. */
+:root[data-theme="retro-os"] #mic-dock {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px; row-gap: 4px; align-items: center; text-align: left;
+  bottom: 10px; margin-top: 14px; padding: 12px;
+  background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow-hard);
+}
+:root[data-theme="retro-os"] #btn-mic { grid-column: 1; grid-row: 1 / 3; margin: 4px; }
+:root[data-theme="retro-os"] #mic-hint { grid-column: 2; grid-row: 1; margin: 0; font-size: 13px; color: var(--text); }
+:root[data-theme="retro-os"] #btn-cancel { grid-column: 2; grid-row: 2; justify-self: start; margin: 0; }
+:root[data-theme="retro-os"] #controls {
+  grid-column: 1 / -1; grid-row: 3; justify-content: flex-start; margin-top: 10px;
+}
+
+/* The Record key: the mockup's 44px rounded rectangle (10px corner) in the
+   double frame, a 12px black dot and "Record" in Galmuri11 bold 16px, one
+   width whatever state it is in. Pointed at it greys; pressed, and while it
+   listens, it inverts -- white on black (21:1) -- and the dot blinks. */
+:root[data-theme="retro-os"] .mic {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 124px; height: 44px; padding: 0 16px; border-radius: 10px;
+  background: var(--surface); color: var(--text); border: 2px solid var(--line);
+  outline: 2px solid var(--line); outline-offset: 2px; box-shadow: none;
+  font-family: var(--font-display); font-size: 16px; font-weight: 700; line-height: 1;
+}
+:root[data-theme="retro-os"] .mic::before { content: "Record"; content: "Record" / ""; pointer-events: none; }
+:root[data-theme="retro-os"] .mic::after {
+  position: static; inset: auto; order: -1; flex: none; width: 12px; height: 12px;
+  border-radius: 50%; background: currentColor; -webkit-mask: none; mask: none; pointer-events: none;
+}
+:root[data-theme="retro-os"] .mic:hover:not(:disabled) { background: var(--surface-sunken); }
+:root[data-theme="retro-os"] .mic:active:not(:disabled),
+:root[data-theme="retro-os"] .mic.listening {
+  background: var(--accent); color: var(--on-accent); opacity: 1; animation: none;
+}
+:root[data-theme="retro-os"] .mic.listening::after { animation: retro-os-blink 1s steps(1, end) infinite; }
+@keyframes retro-os-blink { 50% { opacity: 0; } }
+:root[data-theme="retro-os"] .mic:focus-visible {
+  outline: 2px solid var(--line); outline-offset: 2px; box-shadow: var(--ro-focus);
+}
+
+/* The type-in row at the mockup's 32px: field, Send and the other keys all
+   one height, whatever their label. */
+:root[data-theme="retro-os"] #text-input {
+  flex: 1 1 200px; min-width: 0; max-width: none; height: 32px; padding: 0 8px; font-size: 13px;
+}
+:root[data-theme="retro-os"] #controls > button {
+  height: 32px; padding-top: 0; padding-bottom: 0; padding-left: 12px; padding-right: 12px; font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="retro-os"] .mic.listening::after { animation: none; }
+  :root[data-theme="retro-os"] .chip.fix::before { transition: none; }
+}

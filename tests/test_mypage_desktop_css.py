@@ -97,7 +97,7 @@ def test_the_level_line_holds_the_room_of_what_lands_in_it_both_ways():
     assert "min-height: calc(var(--text-lg) * 1.3 + var(--text-sm) * 1.55 +" in wide
     assert "display: none" in _rule(".level-sep")
     narrow = _fold()
-    assert "min-height: calc(var(--text-xs) * 1.55 + var(--space-1) * 2 + 2px)" in narrow
+    assert "min-height: calc(var(--text-xs) * 1.55 + var(--space-1) * 2 + 2 * var(--border-w))" in narrow
     phone = [b for b in _media_blocks(COMPONENTS, 560) if ".level-line" in b]
     assert len(phone) == 1
     assert COMPONENTS.index(phone[0]) > COMPONENTS.index(narrow)

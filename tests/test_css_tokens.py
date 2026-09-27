@@ -15,7 +15,8 @@ REFERENCE_RE = re.compile(r"var\(\s*(--[\w-]+)")
 
 
 def _css_files():
-    files = sorted(CSS_DIR.glob("*.css"))
+    # rglob: the retro themes live in css/themes/ and reference tokens too.
+    files = sorted(CSS_DIR.rglob("*.css"))
     assert files, f"CSS 파일을 하나도 못 찾았다: {CSS_DIR}"
     return files
 

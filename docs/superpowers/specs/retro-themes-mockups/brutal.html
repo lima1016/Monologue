@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Neo-brutalism conversation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&amp;family=Archivo+Black&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Archivo',sans-serif;color:#111}
+a{color:#111}a:hover{color:#444}
+</style>
+</helmet>
+<div style="width: 440px; height: 880px; box-sizing: border-box; background: #FFDD55; padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; font-family: 'Archivo', sans-serif; color: #111">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 40px; height: 40px; background: #111; display: flex; align-items: flex-end; justify-content: center; gap: 3px; padding-bottom: 8px; box-sizing: border-box">
+<div style="width: 4px; height: 12px; background: #FFDD55"></div>
+<div style="width: 4px; height: 22px; background: #FFDD55"></div>
+<div style="width: 4px; height: 10px; background: #FFDD55"></div>
+<div style="width: 4px; height: 22px; background: #FFDD55"></div>
+<div style="width: 4px; height: 12px; background: #FFDD55"></div>
+</div>
+<span style="font-family: 'Archivo Black', sans-serif; font-size: 20px; letter-spacing: 0.5px">MONOLOGUE</span>
+</div>
+<span style="font-weight: 700; font-size: 13px; border: 3px solid #111; background: #fff; padding: 6px 10px; box-shadow: 3px 3px 0 #111">TURN 2/16</span>
+</div>
+<div style="background: #fff; border: 3px solid #111; box-shadow: 6px 6px 0 #111; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 1px">SCENARIO</span>
+<h1 style="margin: 0; font-family: 'Archivo Black', sans-serif; font-size: 26px; line-height: 1.1">Asking for a window table</h1>
+<p style="margin: 0; font-size: 15px">Goal: ask for a window table and get seated.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px; flex-grow: 1">
+<div style="align-self: flex-start; max-width: 78%; background: #fff; border: 3px solid #111; box-shadow: 4px 4px 0 #111; padding: 12px 14px">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px">HOST</div>
+<div style="font-size: 16px; line-height: 1.35">Good evening! Do you have a reservation?</div>
+</div>
+<div style="align-self: flex-end; max-width: 82%; background: #FF7AB6; border: 3px solid #111; box-shadow: 4px 4px 0 #111; padding: 12px 14px">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px">YOU</div>
+<div style="font-size: 16px; line-height: 1.35">No, I don't. I want a table near window for two people.</div>
+</div>
+<div style="align-self: flex-end; max-width: 88%; background: #B9F28C; border: 3px solid #111; box-shadow: 4px 4px 0 #111; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="align-self: flex-start; background: #111; color: #B9F28C; font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 3px 7px">BETTER</span>
+<div style="font-size: 16px; font-weight: 700; line-height: 1.35">I'd like a table near the window for two people.</div>
+<div style="font-size: 14px; line-height: 1.4">Add “the” before “window” — you mean a particular one. “I'd like” is more polite than “I want”.</div>
+</div>
+<div style="align-self: flex-start; max-width: 78%; background: #fff; border: 3px solid #111; box-shadow: 4px 4px 0 #111; padding: 12px 14px">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px">HOST</div>
+<div style="font-size: 16px; line-height: 1.35">Of course. Window tables have a short wait — about twenty minutes. Is that alright?</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px">
+<button type="button" aria-label="Tap to speak" style="width: 72px; height: 72px; flex-shrink: 0; background: #111; color: #FFDD55; border: 3px solid #111; box-shadow: 5px 5px 0 #FF7AB6; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: 'Archivo Black', sans-serif; font-size: 18px">Tap the mic</span>
+<span style="font-size: 14px">and answer the host out loud</span>
+</div>
+</div>
+<div style="display: flex; gap: 8px">
+<label for="nb-type" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Type your answer</label>
+<input id="nb-type" placeholder="Or type your answer" style="flex-grow: 1; height: 46px; box-sizing: border-box; border: 3px solid #111; background: #fff; padding: 0 12px; font-family: 'Archivo', sans-serif; font-size: 15px">
+<button type="button" style="height: 46px; padding: 0 18px; background: #fff; border: 3px solid #111; box-shadow: 3px 3px 0 #111; font-family: 'Archivo Black', sans-serif; font-size: 14px; cursor: pointer">SEND</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":880}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

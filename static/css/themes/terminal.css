@@ -1,0 +1,316 @@
+/* 터미널 (terminal) -- brightness fixed: 어둡게.
+
+   CRT terminal. Colours from the mockup (retro-themes-mockups/terminal.html):
+   black #070B07, phosphor green #9CFF8F, dim green #4F8A4A, rules #2E5A2A,
+   input well #0C140C (lifted to #111C11 so cards clear 1.08:1 on the page),
+   '-' lines #FF6B6B, '+' lines #B6FFAA, '//' comments amber #FFB000.
+   Suggestion takes the amber: the '+' green is the accent's own hue.
+
+   The colour tokens come first; the type, borders and ornament follow,
+   with the conversation screen (the one the mockup draws) as the
+   centrepiece. Every rule in this file sits under
+   :root[data-theme="terminal"] (tests/test_themes_css.py checks). The file
+   loads after components.css, so its rules win on order. */
+:root[data-theme="terminal"] {
+  color-scheme: dark;
+  --bg: #070b07;                   /* mockup screen */
+  --surface: #111c11;              /* 1.13:1 on --bg; mockup input #0C140C, lifted */
+  --surface-sunken: #0b120b;
+  --line: #2e5a2a;                 /* mockup rules */
+  --text: #9cff8f;                 /* 16.15:1 on --bg, 14.29:1 on --surface; mockup phosphor */
+  --text-dim: #5c9e56;             /* 6.11:1 on --bg, 5.41:1 on --surface; mockup #4F8A4A lifted (4.23:1 on cards) */
+  --text-faint: #55944f;           /* 5.41:1 on --bg, 4.79:1 on --surface; hint / faint text */
+  --accent: #9cff8f;               /* mockup REC button */
+  --accent-soft: #12301a;
+  --accent-ink: #b6ffaa;           /* 12.21:1 on --accent-soft; mockup '+' line */
+  --on-accent: #070b07;            /* 16.15:1 on --accent; mockup REC label */
+  --correct: #ff6b6b;              /* mockup '-' line */
+  --correct-bg: #2a0e0e;
+  --correct-ink: #ff6b6b;          /* 6.48:1 on --correct-bg; mockup '-' line */
+  --suggest: #ffb000;              /* mockup '//' comment */
+  --suggest-bg: #2a1f05;
+  --suggest-ink: #ffb000;          /* 8.84:1 on --suggest-bg; mockup '//' comment */
+  --warn-bg: rgba(255, 176, 0, .14);
+  --warn-ink: #ffd066;             /* 10.88:1 on --warn-bg over --bg; mockup link hover */
+  --shadow: 0 0 6px rgba(124, 255, 107, .18); /* mockup glow */
+  --shadow-lift: 0 0 14px rgba(124, 255, 107, .45); /* mockup glow */
+}
+
+/* ---------- type, borders, radii ----------
+   Everything is monospace. D2Coding is the body and every label, button,
+   tab and field (it has Hangul, so Korean keeps D2Coding's own spaces and
+   punctuation). VT323 is Latin only: it carries the logo word and bare
+   numerals, never an element that holds Korean. Square everywhere, 1px
+   #2E5A2A rules, the phosphor glow as the only shadow. */
+:root[data-theme="terminal"] {
+  --font-sans: D2Coding, Pretendard, ui-monospace, monospace;
+  --font-display: VT323, D2Coding, monospace;
+  --font-mono: D2Coding, Pretendard, ui-monospace, monospace;
+  --border-w: 1px;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+  --shadow-hard: none;
+  --label-case: none;
+  --label-spacing: normal;
+  /* The prompt column: "host> " and "you > " are six cells each. */
+  --prompt-w: 6ch;
+  --glow: 0 0 8px rgba(124, 255, 107, .55);     /* mockup logo */
+  --glow-soft: 0 0 6px rgba(124, 255, 107, .5); /* mockup '+' line */
+}
+:root[data-theme="terminal"] body { line-height: 1.6; }
+:root[data-theme="terminal"] ::selection { background: var(--text); color: var(--bg); }
+
+/* ---------- the CRT: scanlines and a dark rim over the whole page ----------
+   Two fixed layers on body, above the page but never in the way of a click.
+   The mockup's values: a 1px dark line every 3px, and a 90px inset shadow
+   at .9. z-index 10: over the page, under the header notice (15), the
+   report-wait card (20) and the toast (30), so those read undimmed; the
+   settings dialog sits in the top layer, above everything. */
+:root[data-theme="terminal"] body::before,
+:root[data-theme="terminal"] body::after {
+  content: ""; position: fixed; inset: 0; z-index: 10; pointer-events: none;
+}
+:root[data-theme="terminal"] body::before {
+  background-image: repeating-linear-gradient(rgba(0, 0, 0, .35) 0 1px, transparent 1px 3px);
+}
+:root[data-theme="terminal"] body::after { box-shadow: inset 0 0 90px rgba(0, 0, 0, .9); }
+/* On a phone the 90px rim at .9 reaches well into the text column and
+   darkens the words at its edges; a narrower, lighter rim keeps the tube. */
+@media (max-width: 560px) {
+  :root[data-theme="terminal"] body::after { box-shadow: inset 0 0 40px rgba(0, 0, 0, .55); }
+}
+
+/* ---------- header: MONOLOGUE_ ----------
+   The h1 is only ever the logo word, so it takes VT323: 34px, capitals, the
+   glow, and the mockup's trailing underscore. 34px at line-height 1 stays
+   under the 설정 button's row, so the header does not grow. Every h2 is a
+   Korean title: D2Coding, with a fainter glow. */
+:root[data-theme="terminal"] h1 {
+  font-size: 34px; font-weight: 400; line-height: 1; letter-spacing: 0;
+  text-transform: uppercase; text-shadow: var(--glow);
+}
+:root[data-theme="terminal"] .brand::after { content: "_"; content: "_" / ""; pointer-events: none; margin-left: calc(var(--space-2) * -1); }
+:root[data-theme="terminal"] .brand-mark { color: var(--text); filter: drop-shadow(0 0 4px rgba(124, 255, 107, .55)); }
+:root[data-theme="terminal"] h2 {
+  font-family: var(--font-sans); letter-spacing: normal;
+  text-shadow: 0 0 6px rgba(124, 255, 107, .3);
+}
+:root[data-theme="terminal"] header { border-bottom-style: dashed; }
+@media (max-width: 480px) {
+  :root[data-theme="terminal"] h1 { font-size: 26px; }
+}
+
+/* ---------- labels, tabs, cards ----------
+   Labels take the dim green (5.41:1 on cards) rather than the faint one.
+   A chosen tab or segment is inverse video: black print on the phosphor. */
+:root[data-theme="terminal"] .label { color: var(--text-dim); font-weight: 400; }
+:root[data-theme="terminal"] #mic-hint { color: var(--text-dim); }
+:root[data-theme="terminal"] .tabs,
+:root[data-theme="terminal"] .seg { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="terminal"] .tabs button.on,
+:root[data-theme="terminal"] .seg button.on { background: var(--text); color: var(--bg); box-shadow: none; }
+:root[data-theme="terminal"] .tabs button.on:focus-visible,
+:root[data-theme="terminal"] .seg button.on:focus-visible { outline-color: var(--bg); }
+:root[data-theme="terminal"] .theme-card.on,
+:root[data-theme="terminal"] .question-card.on { box-shadow: inset 0 0 0 1px var(--text), var(--shadow); }
+:root[data-theme="terminal"] .toast { border: 1px solid var(--line); }
+
+/* ---------- inputs ----------
+   The mockup's well: #0C140C (the sunken token), a 1px rule, phosphor print
+   and a green caret. */
+:root[data-theme="terminal"] input[type=text],
+:root[data-theme="terminal"] select {
+  background: var(--surface-sunken); caret-color: var(--text);
+}
+:root[data-theme="terminal"] input::placeholder { color: var(--text-dim); opacity: 1; }
+
+/* ---------- buttons ----------
+   Primary is the REC key's look: a phosphor block with black print
+   (16.15:1). Hover turns it inverse -- black, phosphor print and rule
+   (16.15:1); a press lights it the '+' green (16.86:1).
+   tests/test_themes_css.py measures all three. */
+:root[data-theme="terminal"] button.primary {
+  background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700;
+}
+:root[data-theme="terminal"] button.primary:hover:not(:disabled) {
+  background: var(--bg); color: var(--text); border-color: var(--text);
+}
+:root[data-theme="terminal"] button.primary:active:not(:disabled) {
+  background: var(--accent-ink); color: var(--on-accent); border-color: var(--accent-ink);
+}
+
+/* ---------- big numbers ----------
+   Bare figures and the clock only, in VT323 with the glow. Anything with a
+   space or a Korean word in it keeps D2Coding. */
+:root[data-theme="terminal"] .stat .v,
+:root[data-theme="terminal"] .state-nums .v,
+:root[data-theme="terminal"] .timed-big {
+  font-family: var(--font-display); font-weight: 400; letter-spacing: 0; text-shadow: var(--glow);
+}
+
+/* ---------- conversation: a session log, not bubbles ----------
+   Each message is a line behind its prompt -- "host>" or "you >" in dim
+   green -- set in a six-cell column so wrapped lines hang under the text.
+   No fills, no rounding, the mockup's 14px between entries. */
+:root[data-theme="terminal"] .msg {
+  max-width: none; margin: 0 0 14px; border-radius: 0; background: none;
+  padding: 0 0 0 var(--prompt-w);
+  transition: color var(--dur-fast) ease;
+}
+:root[data-theme="terminal"] .msg::before {
+  display: inline-block; width: var(--prompt-w); margin-left: calc(var(--prompt-w) * -1);
+  white-space: pre; color: var(--text-dim); pointer-events: none;
+}
+:root[data-theme="terminal"] .msg.bot::before { content: "host> "; content: "host> " / ""; }
+:root[data-theme="terminal"] .msg.user::before { content: "you > "; content: "you > " / ""; }
+:root[data-theme="terminal"] .msg.user.undoable:hover { outline: 1px dashed var(--line); outline-offset: 3px; }
+
+/* The prompt waiting for the next line: "you >" and a blinking block, the
+   mockup's last row. Decoration only; not drawn before the first line or
+   while shadowing has the column. */
+:root[data-theme="terminal"] #conversation::after {
+  content: "you > "; content: "you > " / ""; display: block; white-space: pre; pointer-events: none;
+  color: var(--text-dim);
+  background: linear-gradient(var(--text), var(--text)) var(--prompt-w) 50% / 9px 1.1em no-repeat;
+  animation: terminal-blink 1.06s steps(1, end) infinite;
+}
+:root[data-theme="terminal"] #conversation:empty::after,
+:root[data-theme="terminal"] .conversation-col:has(> #shadow-card:not([hidden])) #conversation::after {
+  content: none;
+}
+@keyframes terminal-blink {
+  0% { background-size: 9px 1.1em; }
+  50% { background-size: 0 0; }
+}
+
+/* ---------- the correction: a diff ----------
+   The mockup's bordered box. The verdict chip is its '//' heading line in
+   amber; opened, the box reads as a diff:
+     - the learner's line above turns red behind a "-" in its prompt column
+     + the fixed sentence (.respeak-target) in bright green with the glow
+     # the explanation (the 교정 block) in dim green
+   The other wording (이렇게도) is one more amber '//' comment. The re-speak
+   row is display: contents, so the fixed sentence can lead the box and its
+   button follow the lines. */
+:root[data-theme="terminal"] .chip-row {
+  max-width: none; margin: -4px 0 14px var(--prompt-w);
+}
+:root[data-theme="terminal"] .chip-row:has(> .chip.fix) {
+  border: 1px solid var(--line); padding: 10px 12px;
+}
+:root[data-theme="terminal"] .chip {
+  font-size: var(--text-sm); font-weight: 400; text-align: left;
+  padding: 0; border: 0; border-radius: 0; background: none;
+}
+:root[data-theme="terminal"] .chip::before { content: "// "; content: "// " / ""; white-space: pre; pointer-events: none; }
+:root[data-theme="terminal"] .chip.fix { background: none; color: var(--suggest-ink); }
+:root[data-theme="terminal"] .chip.ok { background: none; color: var(--text-dim); }
+:root[data-theme="terminal"] .chip:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+:root[data-theme="terminal"] .chip-detail-inner { display: flex; flex-direction: column; gap: 2px; }
+:root[data-theme="terminal"] .chip-detail-inner > :first-child { margin-top: 0; }
+:root[data-theme="terminal"] .chip-detail-inner::before { content: ""; height: 4px; pointer-events: none; }
+:root[data-theme="terminal"] .respeak-row { display: contents; }
+
+:root[data-theme="terminal"] .chip-block,
+:root[data-theme="terminal"] .respeak-target {
+  font-size: var(--text-sm); line-height: 1.6; font-weight: 400;
+  margin: 0; padding: 0 0 0 3ch; border: 0; border-radius: 0; background: none;
+}
+:root[data-theme="terminal"] .chip-block::before,
+:root[data-theme="terminal"] .respeak-target::before {
+  display: inline-block; width: 3ch; margin-left: -3ch; white-space: pre; pointer-events: none;
+}
+:root[data-theme="terminal"] .respeak-target {
+  order: 1; color: var(--accent-ink); text-shadow: var(--glow-soft);
+}
+:root[data-theme="terminal"] .respeak-target::before { content: "+ "; content: "+ " / ""; }
+:root[data-theme="terminal"] .chip-block.corr { order: 2; color: var(--text-dim); }
+:root[data-theme="terminal"] .chip-block.corr::before { content: "# "; content: "# " / ""; }
+:root[data-theme="terminal"] .chip-block.sug { order: 3; color: var(--suggest-ink); }
+:root[data-theme="terminal"] .chip-block.sug::before { content: "// "; content: "// " / ""; }
+:root[data-theme="terminal"] .chip-block > .label {
+  margin: 0; font-size: inherit; font-weight: 700; color: inherit;
+}
+:root[data-theme="terminal"] .respeak {
+  order: 4; align-self: flex-start; margin-top: 8px;
+  font-size: var(--text-xs); padding: 4px 12px;
+}
+:root[data-theme="terminal"] .respeak-result { order: 5; margin-top: 4px; }
+
+/* The '-' line: while its correction is open, the learner's own line reads
+   as the removed one -- red, with "-" in the prompt column where "you >"
+   was. Same six cells, so nothing moves. */
+:root[data-theme="terminal"] .msg.user:has(+ .chip-row > .chip.fix[aria-expanded="true"]) {
+  color: var(--correct-ink);
+}
+:root[data-theme="terminal"] .msg.user:has(+ .chip-row > .chip.fix[aria-expanded="true"])::before {
+  content: "-     "; content: "-     " / ""; color: var(--correct-ink);
+}
+
+/* 뭐라고 하지?: an amber comment block under the host line. */
+:root[data-theme="terminal"] .suggest-card {
+  max-width: none; margin: -4px 0 14px var(--prompt-w);
+  border: 1px dashed var(--line); border-radius: 0; background: none; padding: 10px 12px;
+}
+:root[data-theme="terminal"] .suggest-title { font-weight: 400; }
+:root[data-theme="terminal"] .suggest-title::before { content: "// "; content: "// " / ""; white-space: pre; pointer-events: none; }
+
+/* The thinking dots as phosphor cells. */
+:root[data-theme="terminal"] .thinking i { border-radius: 0; background: var(--text-dim); }
+
+/* ---------- the goal panel: the scenario header ----------
+   The mockup's "$ scenario --load" block: an outlined panel whose title is a
+   shell prompt line, the goal under it in full phosphor. */
+:root[data-theme="terminal"] .side-panel { background: none; }
+:root[data-theme="terminal"] #panel-title { color: var(--text-dim); }
+:root[data-theme="terminal"] #panel-title::before { content: "$ "; content: "$ " / ""; white-space: pre; pointer-events: none; }
+:root[data-theme="terminal"] #panel-body li.current { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--text); }
+
+/* ---------- the deck: REC key, hint, input ----------
+   A dashed rule above, as the mockup separates its parts. The mic is the
+   mockup's rectangular "● REC" key: 44px tall, phosphor block, black print;
+   the glyph's ::after carries the words instead (its mask off), and the
+   button keeps its aria-label. On a wide column the key and the type-in row
+   share a line as in the mockup; the hint and the held cancel slot sit under
+   them. Placement only -- #mic-hint keeps its two-line box and #btn-cancel
+   its held place, so the dock never changes height. */
+:root[data-theme="terminal"] #mic-dock {
+  border-top-style: dashed; text-align: left;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center;
+}
+:root[data-theme="terminal"] #btn-mic { grid-column: 1; grid-row: 1; }
+:root[data-theme="terminal"] #controls { grid-column: 2; grid-row: 1; justify-content: flex-start; margin: 0; }
+:root[data-theme="terminal"] #mic-hint { grid-column: 1 / -1; grid-row: 2; }
+:root[data-theme="terminal"] #btn-cancel { grid-column: 1 / -1; grid-row: 3; justify-self: start; margin-left: 0; }
+
+:root[data-theme="terminal"] .mic {
+  width: auto; min-width: 92px; height: 44px; padding: 0 16px;
+  border-radius: 0; border: 0; background: var(--accent); box-shadow: none;
+}
+:root[data-theme="terminal"] .mic::after {
+  content: "● REC"; content: "● REC" / ""; position: static; display: block;
+  -webkit-mask: none; mask: none; background: none;
+  font-size: 13px; font-weight: 700; line-height: 44px; white-space: pre;
+  color: var(--on-accent); pointer-events: none;
+}
+:root[data-theme="terminal"] #text-input {
+  flex: 1 1 200px; min-width: 160px; max-width: none; height: 44px;
+}
+:root[data-theme="terminal"] #btn-send { height: 44px; }
+
+/* A phone: the key keeps its line with the hint beside it, and the type-in
+   row takes the full width under them. */
+@media (max-width: 560px) {
+  :root[data-theme="terminal"] #mic-hint { grid-column: 2; grid-row: 1; margin: 0; }
+  :root[data-theme="terminal"] #btn-cancel { grid-row: 2; }
+  :root[data-theme="terminal"] #controls { grid-column: 1 / -1; grid-row: 3; margin-top: 8px; }
+  :root[data-theme="terminal"] #text-input { min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="terminal"] #conversation::after { animation: none; }
+  :root[data-theme="terminal"] .msg { transition: none; }
+}

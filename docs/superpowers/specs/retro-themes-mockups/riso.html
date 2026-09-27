@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Risograph conversation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Courier+Prime:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Courier Prime',monospace;color:#0060A8}
+a{color:#FF48B0}a:hover{color:#D6308F}
+</style>
+</helmet>
+<div style="width: 440px; height: 880px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F1EB; font-family: 'Courier Prime', monospace; color: #0060A8">
+<div style="position: absolute; width: 300px; height: 300px; right: -90px; top: 70px; border-radius: 50%; background-image: radial-gradient(#FF48B0 1.4px, transparent 1.6px); background-size: 7px 7px; opacity: 0.8"></div>
+<div style="position: relative; height: 100%; box-sizing: border-box; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 12px; letter-spacing: 1px">
+<span>MONOLOGUE — ISSUE Nº5</span>
+<span style="color: #FF48B0">TURN 2/16</span>
+</div>
+<div style="position: relative">
+<div style="font-family: 'Anton', sans-serif; font-size: 64px; line-height: 0.92; text-transform: uppercase; color: #0060A8; text-shadow: 4px 3px 0 rgba(255,72,176,0.85)">Window<br>table</div>
+<div style="margin-top: 8px; font-size: 14px; font-weight: 700; color: #0060A8">Ask for a window table and get seated.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; flex-grow: 1">
+<div style="align-self: flex-start; max-width: 80%; border: 2px solid #0060A8; padding: 10px 12px; font-size: 15px; line-height: 1.4; background: #F4F1EB">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #FF48B0">HOST</div>
+Good evening! Do you have a reservation?
+</div>
+<div style="align-self: flex-end; max-width: 82%; background: #FF48B0; color: #0B2A57; padding: 10px 12px; font-size: 15px; line-height: 1.4; mix-blend-mode: multiply">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: 1px">YOU</div>
+No, I don't. I want a table near window for two people.
+</div>
+<div style="align-self: flex-end; max-width: 86%; border: 2px dashed #0060A8; padding: 12px; transform: rotate(-1.5deg); background: #F4F1EB; display: flex; flex-direction: column; gap: 6px">
+<span style="align-self: flex-start; font-family: 'Anton', sans-serif; font-size: 18px; letter-spacing: 1px; color: #F4F1EB; background: #0060A8; padding: 0 8px; transform: rotate(-3deg)">FIXED!</span>
+<span style="font-size: 15px; font-weight: 700; line-height: 1.4">I'd like a table near <span style="background: #FF48B0; color: #0B2A57; padding: 0 3px">the</span> window for two people.</span>
+<span style="font-size: 13px; line-height: 1.45">“The” = a particular window. “I'd like” sounds politer than “I want”.</span>
+</div>
+<div style="align-self: flex-start; max-width: 80%; border: 2px solid #0060A8; padding: 10px 12px; font-size: 15px; line-height: 1.4; background: #F4F1EB">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #FF48B0">HOST</div>
+Of course. Window tables have a short wait — about twenty minutes. Is that alright?
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 14px">
+<button type="button" aria-label="Press and speak" style="width: 82px; height: 82px; flex-shrink: 0; border-radius: 50%; border: 0; background-color: #FF48B0; background-image: radial-gradient(#0060A8 1.2px, transparent 1.4px); background-size: 6px 6px; color: #F4F1EB; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 4px 3px 0 #0060A8">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg>
+</button>
+<span style="font-family: 'Anton', sans-serif; font-size: 22px; line-height: 1.05; text-transform: uppercase">Press &amp;<br>speak</span>
+</div>
+<div style="display: flex; gap: 8px">
+<label for="r-type" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Type your answer</label>
+<input id="r-type" placeholder="or type your answer" style="flex-grow: 1; height: 44px; box-sizing: border-box; border: 0; border-bottom: 2px solid #0060A8; background: transparent; padding: 0 4px; font-family: 'Courier Prime', monospace; font-size: 15px; color: #0060A8">
+<button type="button" style="height: 44px; padding: 0 18px; border: 2px solid #0060A8; background: transparent; color: #0060A8; font-family: 'Anton', sans-serif; font-size: 16px; letter-spacing: 1px; cursor: pointer">SEND</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":880}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

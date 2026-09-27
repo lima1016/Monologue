@@ -111,7 +111,7 @@ def test_the_start_button_skeleton_is_the_hero_buttons_height():
     """The hero's start buttons are space-3 tall on each side; the skeleton
     that stands in for them must be too, or the row grows when they land."""
     assert "padding: var(--space-3)" in _rule(".today-actions button")
-    assert "height: calc(1.55em + var(--space-3) * 2 + 2px)" in _rule(".today-skel-btn")
+    assert "height: calc(1.55em + var(--space-3) * 2 + 2 * var(--border-w))" in _rule(".today-skel-btn")
     assert "font-size: var(--text-lg)" in _rule(".today-actions")
 
 

@@ -1,0 +1,613 @@
+/* 에어로 (y2k) -- brightness fixed: 밝게.
+
+   Frutiger Aero. Colours from the mockup (retro-themes-mockups/y2k.html):
+   the sky gradient #3FB6F5 -> #DDF6FF is decoration, so the ground is a
+   solid sky from its middle; ink #0B3556, glossy blue from the SEND capsule
+   (its bottom stop #0E7AC0 -- white clears 4.5:1 there, not on #1C9BE6),
+   label blue #0A7FC7, and the correction is the mockup's green bubble
+   (#DDFBCB-ish ground, #134D1F ink, #1FA045 orb). Suggestion is a sunset
+   orange the mockup doesn't draw, far from blue and green.
+
+   The colour tokens come first; the type, glass and gloss follow, with the
+   conversation screen (the one the mockup draws) as the centrepiece. Every
+   rule in this file sits under :root[data-theme="y2k"]
+   (tests/test_themes_css.py checks). The file loads after components.css,
+   so its rules win on order. */
+:root[data-theme="y2k"] {
+  color-scheme: light;
+  --bg: #c8ecfc;                   /* mockup gradient, mid-sky */
+  --surface: #f2fbff;              /* 1.19:1 on --bg; mockup glass panels, opaque */
+  --surface-sunken: #e2f5fe;
+  --line: #a9d3ea;
+  --text: #0b3556;                 /* 10.17:1 on --bg, 12.07:1 on --surface; mockup ink */
+  --text-dim: #15406a;             /* 8.54:1 on --bg, 4.67:1 on the sky's top #3FB6F5; #2b5677 was 3.41:1 there */
+  --text-faint: #1a4263;           /* 8.42:1 on --bg, 4.60:1 on #3FB6F5; #6a8ca5 was 1.56:1 there */
+  --accent: #0e7ac0;               /* mockup SEND bottom stop */
+  --accent-soft: #d6f0ff;
+  --accent-ink: #085a8e;           /* 6.20:1 on --accent-soft, 4.87:1 on glass over #3FB6F5 */
+  --on-accent: #ffffff;            /* 4.60:1 on --accent; mockup SEND label */
+  --correct: #1fa045;              /* mockup correction orb */
+  --correct-bg: #ddfbcb;           /* mockup correction bubble */
+  --correct-ink: #134d1f;          /* 8.88:1 on --correct-bg; mockup correction ink */
+  --suggest: #e58a1f;
+  --suggest-bg: #fff0dc;
+  --suggest-ink: #7a4200;          /* 7.19:1 on --suggest-bg */
+  --warn-bg: rgba(180, 120, 20, .16);
+  --warn-ink: #6a430c;             /* 5.91:1 on --warn-bg over --bg */
+  --shadow: 0 6px 16px rgba(0, 80, 160, .18); /* mockup bubbles */
+  --shadow-lift: 0 4px 10px rgba(0, 80, 160, .30); /* mockup SEND */
+}
+
+/* ---------- type, glass, gloss ----------
+   Pretendard is the body and every Korean title, label, key and field.
+   Michroma (wide, techno, Latin only) sets the logo word and the readouts
+   that are digits alone; it has no Hangul, so it never leads a stack that
+   can hold Korean. It comes in one weight, so weight synthesis is off.
+   Glass is a 1px white edge, a white inset line along the top and a soft
+   blue drop; radii are the mockup's 18-20px cards and 999px capsules.
+   Labels are Korean: no capitals, no tracking.
+
+   The gloss capsule (the mockup's SEND): a bright sheen across the top
+   fifth over a blue body. The mockup's body is #1C9BE6, 3.05:1 under white
+   print, so the body here runs #1379BF -> #0E6FB0 -> #1379BF (4.65, 5.36:1);
+   the sheen stops above where a label's letters sit. tests/test_themes_css.py
+   measures white on every body stop. */
+:root[data-theme="y2k"] {
+  --font-sans: Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: Pretendard, system-ui, sans-serif;
+  --font-mono: Pretendard, monospace;
+  --y2k-latin: Michroma, Pretendard, sans-serif;
+  --border-w: 1px;
+  --radius-sm: 12px;
+  --radius: 18px;                  /* mockup bubbles */
+  --radius-lg: 20px;               /* mockup scene card */
+  --radius-pill: 999px;
+  --shadow-hard: inset 0 1px 0 #ffffff, 0 10px 24px rgba(0, 80, 160, .22); /* mockup scene card */
+  --label-case: none;
+  --label-spacing: normal;
+
+  --y2k-edge: rgba(255, 255, 255, .95);
+  --y2k-glass: rgba(255, 255, 255, .5);       /* mockup scene card */
+  --y2k-glass-hi: rgba(255, 255, 255, .75);   /* mockup host bubble */
+  --y2k-glass-shadow: inset 0 1px 0 #ffffff, 0 6px 16px rgba(0, 80, 160, .18);
+  /* mockup TURN pill: white glass that fades toward the bottom */
+  --y2k-pill: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .55));
+  --y2k-pill-hi: linear-gradient(180deg, #ffffff, rgba(255, 255, 255, .8));
+  --y2k-pill-shadow: inset 0 1px 0 #ffffff, 0 2px 8px rgba(0, 80, 160, .25);
+
+  --y2k-aqua-hi: #1379bf;          /* 4.65:1 under white */
+  --y2k-aqua-lo: #0e6fb0;          /* 5.36:1 */
+  --y2k-aqua-deep: #0c67a6;        /* 5.99:1; pointed at, and your bubble's foot */
+  --y2k-aqua-press: #0b5f99;       /* 6.75:1; pressed */
+  --y2k-sheen: linear-gradient(180deg, rgba(142, 227, 255, .95) 0%, rgba(142, 227, 255, .35) 19%, rgba(142, 227, 255, 0) 22%);
+  --y2k-aqua: linear-gradient(180deg, var(--y2k-aqua-hi) 0%, var(--y2k-aqua-lo) 60%, var(--y2k-aqua-hi) 100%);
+  --y2k-aqua-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 10px rgba(0, 80, 160, .3);
+  --y2k-orb-green: radial-gradient(circle at 35% 28%, #ffffff 0 9%, #9bf0ae 22%, #2db356 62%, #10722f 100%);
+  --y2k-orb-aqua: radial-gradient(circle at 35% 30%, #ffffff 0 10%, #8ee3ff 28%, #1c9be6 65%, #0e6fb0 100%);
+  font-synthesis-weight: none;
+}
+:root[data-theme="y2k"] :focus-visible { outline-color: var(--text); }   /* 5.56:1 on the sky's top */
+:root[data-theme="y2k"] ::selection { background: #8ee3ff; color: var(--text); }
+
+/* ---------- the sky ----------
+   The mockup's gradient, #3FB6F5 at the top to the mint #D9FBE6 at the
+   foot, with its two soft white highlights: a big one low on the left, a
+   small one at the top right. A fixed layer behind the page, so it fills
+   the window whatever the page's length and does not repaint on scroll.
+   --bg stays the solid mid-sky for anything that reads it. */
+:root[data-theme="y2k"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle 206px at 6px 55%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)),
+    radial-gradient(circle 121px at calc(100% - 72px) 37px, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)),
+    linear-gradient(180deg, #3fb6f5 0%, #9bddfb 45%, #ddf6ff 75%, #d9fbe6 100%);
+}
+
+/* ---------- header: the chrome logo ----------
+   MONOLOGUE in Michroma 20px tracked 2px, filled with chrome: white, a
+   hard horizon across the middle, and a dark steel lower half (#5C7890 ->
+   #2E4A63; the mockup's pale foot vanished into the sky), held by a firm
+   navy outline and a 1px navy drop. A logotype, so outside the contrast
+   rule; the outline is what makes it read. The waveform sits in a
+   small aqua gloss bubble. No rule under the header: the 1px stays, clear,
+   so the toast's arithmetic (components.css) still holds. 마이페이지 and
+   설정 are the mockup's TURN pill (the keys below). */
+:root[data-theme="y2k"] header { border-bottom-color: transparent; }
+:root[data-theme="y2k"] h1 {
+  font-family: var(--y2k-latin); font-size: 20px; font-weight: 400; line-height: 1;
+  letter-spacing: 2px; text-transform: uppercase; font-synthesis: none;
+}
+:root[data-theme="y2k"] .brand {
+  gap: 10px;
+  background: linear-gradient(180deg, #ffffff 0%, #d6e4ee 48%, #5c7890 52%, #2e4a63 100%);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 #0b3556) drop-shadow(0 0 1px #0b3556);
+}
+:root[data-theme="y2k"] .brand-mark {
+  width: 32px; height: 32px; padding: 7px; border-radius: 50%;
+  color: #ffffff; background: var(--y2k-orb-aqua);
+  box-shadow: inset 0 -3px 6px rgba(0, 60, 120, .35);
+}
+@media (max-width: 480px) {
+  :root[data-theme="y2k"] h1 { font-size: 14px; letter-spacing: 1px; }
+  :root[data-theme="y2k"] .brand { gap: 6px; }
+  :root[data-theme="y2k"] .brand-mark { width: 26px; height: 26px; padding: 6px; }
+  :root[data-theme="y2k"] .status button { padding-left: 10px; padding-right: 10px; }
+}
+
+/* ---------- titles, labels, figures ----------
+   Titles in the ink rather than the default's dim, Pretendard 800. The
+   digit-only readouts (the report's counts, the 1-minute and level-test
+   clocks, the ring's number) take Michroma. */
+:root[data-theme="y2k"] h2,
+:root[data-theme="y2k"] .report-wait-title,
+:root[data-theme="y2k"] #home-greeting,
+:root[data-theme="y2k"] .mypage-head h2,
+:root[data-theme="y2k"] .today-title,
+:root[data-theme="y2k"] .mode .n,
+:root[data-theme="y2k"] #report-headline,
+:root[data-theme="y2k"] .state-level-name { font-weight: 800; color: var(--text); }
+:root[data-theme="y2k"] .label { color: var(--text-dim); font-weight: 800; }
+:root[data-theme="y2k"] .stat .v,
+:root[data-theme="y2k"] .timed-big,
+:root[data-theme="y2k"] .lt-big {
+  font-family: var(--y2k-latin); font-weight: 400; letter-spacing: 0; font-synthesis: none;
+}
+:root[data-theme="y2k"] .ring-num { font-family: var(--y2k-latin); font-weight: 400; }
+
+/* ---------- glass cards ----------
+   Every big card is the mockup's scene card: white at 50% over the sky, a
+   1px white edge, the white inset line, the soft blue drop, 20px corners.
+   The ink on it is 8.41:1 at the worst spot (over #3FB6F5), the dim 7.09:1.
+   Small ones are the host bubble's 75% white, 18px, lighter drop. */
+:root[data-theme="y2k"] .panel,
+:root[data-theme="y2k"] .home-hero,
+:root[data-theme="y2k"] .report-card,
+:root[data-theme="y2k"] .lt-card,
+:root[data-theme="y2k"] .timed-card,
+:root[data-theme="y2k"] .shadow-card,
+:root[data-theme="y2k"] .side-panel,
+:root[data-theme="y2k"] .growth-block,
+:root[data-theme="y2k"] .level-strip {
+  background: var(--y2k-glass); border: 1px solid var(--y2k-edge); border-radius: 20px;
+  box-shadow: var(--shadow-hard);
+}
+:root[data-theme="y2k"] .review-card,
+:root[data-theme="y2k"] .growth-tile,
+:root[data-theme="y2k"] .resume-box,
+:root[data-theme="y2k"] .coach,
+:root[data-theme="y2k"] .growth-tip,
+:root[data-theme="y2k"] .home-target,
+:root[data-theme="y2k"] .recommend {
+  background: var(--y2k-glass-hi); border: 1px solid var(--y2k-edge); border-radius: 18px;
+  box-shadow: var(--y2k-glass-shadow);
+}
+/* The folds on home clip their card (overflow: hidden, so they can shut to
+   nothing); the card leaves its drop a little room inside the fold. */
+:root[data-theme="y2k"] .resume-clip > .resume-box,
+:root[data-theme="y2k"] .review-home-clip > .panel,
+:root[data-theme="y2k"] .leveltest-home-clip > .panel { margin: 0 4px 8px; }
+/* Floating things (the settings dialog, the report wait card, the toast)
+   sit over the page, not the sky: nearly opaque white glass, frosted where
+   the browser can. The frost is extra -- the colours read without it. */
+:root[data-theme="y2k"] dialog,
+:root[data-theme="y2k"] .report-wait-card,
+:root[data-theme="y2k"] .toast {
+  background: rgba(246, 252, 255, .92); color: var(--text);
+  border: 1px solid var(--y2k-edge); border-radius: 20px;
+  box-shadow: inset 0 1px 0 #ffffff, 0 12px 30px rgba(0, 80, 160, .3);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root[data-theme="y2k"] dialog,
+  :root[data-theme="y2k"] .report-wait-card,
+  :root[data-theme="y2k"] .toast {
+    background: rgba(246, 252, 255, .82);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+}
+:root[data-theme="y2k"] dialog::backdrop { background: rgba(11, 53, 86, .35); }
+/* Below 900px the hero lets go of its cards and the recommendation wears
+   the glass itself. */
+@media (max-width: 900px) {
+  :root[data-theme="y2k"] #today-card {
+    background: var(--y2k-glass); border: 1px solid var(--y2k-edge); border-radius: 20px;
+    box-shadow: var(--shadow-hard);
+  }
+}
+
+/* ---------- keys ----------
+   Every ordinary button is the mockup's TURN pill: white glass fading down,
+   a white edge, the inset line and a small blue drop, 999px round, its
+   label in the ink (8.76:1 at the worst spot). Pointing at one whitens it;
+   a press sinks it (the drop goes inward). Colour and shadow only, so
+   nothing moves. Link-like, grouped and tile buttons are left out here and
+   styled below. The exclusions are chained :not()s inside :where(), so the
+   rule stays at (0,2,1). */
+:root[data-theme="y2k"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)) {
+  background: var(--y2k-pill); color: var(--text);
+  border: var(--border-w) solid var(--y2k-edge); border-radius: 999px;
+  box-shadow: var(--y2k-pill-shadow); font-weight: 700;
+  transition: box-shadow var(--dur-fast) ease;
+}
+:root[data-theme="y2k"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)):hover:not(:disabled) {
+  background: var(--y2k-pill-hi); box-shadow: inset 0 1px 0 #ffffff, 0 3px 12px rgba(0, 80, 160, .32);
+}
+:root[data-theme="y2k"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)):active:not(:disabled) {
+  box-shadow: inset 0 2px 5px rgba(0, 80, 160, .3), 0 1px 2px rgba(0, 80, 160, .2);
+}
+/* 삭제 keys: the correction's lime glass (ink 8.88:1 on the lime). */
+:root[data-theme="y2k"] button.danger,
+:root[data-theme="y2k"] button.danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, #edffe0, var(--correct-bg)); color: var(--correct-ink);
+}
+
+/* Primary, and 보내기 in the deck, are the mockup's aqua capsule: the
+   sheen over the blue body, white print with the mockup's navy text
+   shadow. The colour under the gradient is --accent (4.60:1), so a
+   browser that drops the gradient still reads. Pointing deepens the body
+   and adds a pale-aqua halo; a press deepens it again and turns the top
+   line inward -- white over #0C67A6 or darker there (5.99, 6.75:1).
+   tests/test_themes_css.py measures the fallback colours and every body
+   stop. */
+:root[data-theme="y2k"] button.primary,
+:root[data-theme="y2k"] #btn-send {
+  background-color: var(--accent);
+  background-image: var(--y2k-sheen), var(--y2k-aqua);
+  color: var(--on-accent); border: var(--border-w) solid rgba(255, 255, 255, .9);
+  box-shadow: var(--y2k-aqua-shadow); font-weight: 800;
+  text-shadow: 0 1px 1px rgba(0, 60, 120, .5);
+}
+:root[data-theme="y2k"] button.primary:hover:not(:disabled),
+:root[data-theme="y2k"] #btn-send:hover:not(:disabled) {
+  background-color: var(--accent-ink);
+  background-image: var(--y2k-sheen), linear-gradient(180deg, var(--y2k-aqua-lo) 0%, var(--y2k-aqua-deep) 60%, var(--y2k-aqua-lo) 100%);
+  color: var(--on-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 3px rgba(142, 227, 255, .55), 0 4px 12px rgba(0, 80, 160, .35);
+}
+:root[data-theme="y2k"] button.primary:active:not(:disabled),
+:root[data-theme="y2k"] #btn-send:active:not(:disabled) {
+  background-color: var(--accent-ink);
+  background-image: linear-gradient(180deg, var(--y2k-aqua-press), var(--y2k-aqua-deep));
+  color: var(--on-accent);
+  box-shadow: inset 0 2px 6px rgba(0, 30, 70, .45), 0 1px 2px rgba(0, 80, 160, .25);
+}
+/* 시작 carries a lifted shadow keyed on its id (components.css), which
+   (and its corner) would outrank the capsule's: it gets the capsule's in
+   all three states, with a deeper drop at rest. */
+:root[data-theme="y2k"] #btn-start {
+  border-radius: 999px; box-shadow: var(--y2k-aqua-shadow), 0 8px 20px rgba(0, 80, 160, .25);
+}
+:root[data-theme="y2k"] #btn-start:hover:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 3px rgba(142, 227, 255, .55), 0 8px 20px rgba(0, 80, 160, .3);
+}
+:root[data-theme="y2k"] #btn-start:active:not(:disabled) {
+  box-shadow: inset 0 2px 6px rgba(0, 30, 70, .45), 0 1px 2px rgba(0, 80, 160, .25);
+}
+
+/* Link-like words: the accent ink, and a white wash under the pointer. */
+:root[data-theme="y2k"] #btn-resume,
+:root[data-theme="y2k"] #review-home-go { color: var(--accent-ink); }
+:root[data-theme="y2k"] #btn-resume:hover,
+:root[data-theme="y2k"] #review-home-go:hover { background: rgba(255, 255, 255, .6); }
+:root[data-theme="y2k"] button.meaning:hover { color: var(--accent-ink); text-decoration: underline; }
+
+/* ---------- tiles you pick from ----------
+   Small glass cards; pointing whitens one; the chosen one is lit from
+   inside -- a pale-aqua wash and a 2px aqua ring (colour and shadow only,
+   so nothing shifts). The ink on the wash is over 10:1, the accent ink
+   over 6:1. */
+:root[data-theme="y2k"] .mode,
+:root[data-theme="y2k"] .theme-card,
+:root[data-theme="y2k"] .question-card,
+:root[data-theme="y2k"] .recent-theme {
+  background: var(--y2k-glass-hi); color: var(--text);
+  border: 1px solid var(--y2k-edge); border-radius: 18px;
+  box-shadow: var(--y2k-glass-shadow);
+}
+:root[data-theme="y2k"] .theme-card:hover:not(:disabled):not(.on),
+:root[data-theme="y2k"] .question-card:hover:not(:disabled):not(.on),
+:root[data-theme="y2k"] .recent-theme:hover:not(:disabled),
+:root[data-theme="y2k"] #home .modes .mode:hover {
+  background: rgba(255, 255, 255, .92); border-color: var(--y2k-edge);
+  box-shadow: inset 0 1px 0 #ffffff, 0 8px 20px rgba(0, 80, 160, .25);
+}
+:root[data-theme="y2k"] .theme-card.on,
+:root[data-theme="y2k"] .question-card.on {
+  background: linear-gradient(180deg, #f4fcff, #cdeeff); border-color: var(--y2k-edge);
+  box-shadow: inset 0 1px 0 #ffffff, 0 0 0 2px var(--accent), 0 6px 16px rgba(0, 80, 160, .25);
+}
+:root[data-theme="y2k"] .theme-card.on .s,
+:root[data-theme="y2k"] .question-card.on .m,
+:root[data-theme="y2k"] .question-card.on .h { color: var(--accent-ink); }
+/* The mode icon: a glossy aqua bubble with the glyph in white. */
+:root[data-theme="y2k"] .mode .ic,
+:root[data-theme="y2k"] #home .modes .mode:hover .ic {
+  border-radius: 50%; background: var(--y2k-orb-aqua); color: #ffffff;
+  box-shadow: inset 0 -3px 6px rgba(0, 60, 120, .3), 0 3px 8px rgba(0, 80, 160, .25);
+}
+
+/* ---------- tabs and segments: a glass track, the chosen one a capsule ----------
+   The track is sunk glass; the chosen one is the aqua capsule with white
+   print (4.65:1 or more). Colour and shadow only. */
+:root[data-theme="y2k"] .tabs,
+:root[data-theme="y2k"] .seg {
+  background: rgba(255, 255, 255, .45); border: 1px solid var(--y2k-edge); border-radius: 999px;
+  box-shadow: inset 0 2px 4px rgba(0, 80, 160, .18);
+}
+:root[data-theme="y2k"] .tabs button,
+:root[data-theme="y2k"] .seg button { color: var(--text); border-radius: 999px; font-weight: 700; }
+:root[data-theme="y2k"] .tabs button:hover:not(.on),
+:root[data-theme="y2k"] .seg button:hover:not(.on) { background: rgba(255, 255, 255, .7); }
+:root[data-theme="y2k"] .tabs button.on,
+:root[data-theme="y2k"] .seg button.on,
+:root[data-theme="y2k"] .mypage-tabs [role="tab"][aria-selected="true"] {
+  background-color: var(--accent); background-image: var(--y2k-sheen), var(--y2k-aqua);
+  color: var(--on-accent); box-shadow: var(--y2k-aqua-shadow);
+  text-shadow: 0 1px 1px rgba(0, 60, 120, .5);
+}
+:root[data-theme="y2k"] .mypage-tabs [role="tab"] { color: var(--text); border-radius: 999px; }
+:root[data-theme="y2k"] .mypage-tabs [aria-selected="true"] .tab-n { color: var(--on-accent); }
+:root[data-theme="y2k"] .tabs button.on:focus-visible,
+:root[data-theme="y2k"] .seg button.on:focus-visible,
+:root[data-theme="y2k"] .mypage-tabs [role="tab"][aria-selected="true"]:focus-visible {
+  outline-color: var(--on-accent); outline-offset: -4px;
+}
+
+/* ---------- fields ----------
+   The mockup's type-in box: a white capsule at 70%, a 1px white edge, a
+   soft blue shadow pressed into its top. Ink 10.97:1 at the worst spot,
+   the placeholder (faint) 5.96:1. A select keeps a rounded box, not a
+   capsule, so its arrow has room. */
+:root[data-theme="y2k"] input[type=text],
+:root[data-theme="y2k"] select {
+  background: rgba(255, 255, 255, .7); color: var(--text);
+  border: 1px solid #ffffff; box-shadow: inset 0 2px 4px rgba(0, 80, 160, .18);
+}
+:root[data-theme="y2k"] input[type=text] { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
+:root[data-theme="y2k"] input::placeholder { color: var(--text-faint); opacity: 1; }
+
+/* ---------- bars, dots, rings ----------
+   Tracks are sunk glass, fills the mockup's SEND gloss; dots are small
+   glossy orbs. */
+:root[data-theme="y2k"] .tag-bar .track,
+:root[data-theme="y2k"] .lt-level-track {
+  background: rgba(255, 255, 255, .6); border-radius: 999px;
+  box-shadow: inset 0 1px 3px rgba(0, 80, 160, .25);
+}
+:root[data-theme="y2k"] .tag-bar .fill,
+:root[data-theme="y2k"] .lt-level-fill {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #8ee3ff 0%, #1c9be6 52%, #0e7ac0 100%);
+}
+:root[data-theme="y2k"] .ring-fill { stroke: var(--accent); }
+:root[data-theme="y2k"] .week-days .day .dot { background: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 2px rgba(0, 80, 160, .3); }
+:root[data-theme="y2k"] .week-days .day.practiced .dot { background: var(--y2k-orb-green); box-shadow: 0 1px 3px rgba(16, 114, 47, .4); }
+:root[data-theme="y2k"] .thinking i {
+  width: 9px; height: 9px; background: var(--y2k-orb-aqua);
+  box-shadow: 0 1px 3px rgba(0, 80, 160, .35);
+}
+
+/* ---------- conversation: bubbles ----------
+   As the mockup: the host's words in white glass on the left (white 75%,
+   ink 10.34:1 at the worst spot), 18px corners with a 6px tail corner;
+   yours in the glossy blue on the right, white print with a navy text
+   shadow. The mockup's blue (#6FD3FF -> #1C9BE6) is 1.69-3.05:1 under
+   white; here its #6FD3FF shine is kept as a band inside the top padding,
+   above the first line, and the body under the words runs #1379BF ->
+   #0C67A6 (4.65-5.99:1). 15px text at 1.4, 12px apart. */
+:root[data-theme="y2k"] .msg {
+  margin: 0 0 12px; padding: 10px 14px; font-size: 15px; line-height: 1.4;
+  border: 1px solid #ffffff;
+}
+:root[data-theme="y2k"] .msg.bot {
+  max-width: 80%; background: var(--y2k-glass-hi); color: var(--text);
+  border-radius: 18px 18px 18px 6px; box-shadow: var(--y2k-glass-shadow);
+}
+:root[data-theme="y2k"] .msg.user {
+  max-width: 82%; margin-left: auto; color: #ffffff;
+  background-color: var(--y2k-aqua-lo);
+  background-image:
+    linear-gradient(180deg, rgba(111, 211, 255, .95) 0, rgba(111, 211, 255, .4) 6px, rgba(111, 211, 255, 0) 9px),
+    linear-gradient(180deg, var(--y2k-aqua-hi) 0%, var(--y2k-aqua-lo) 55%, var(--y2k-aqua-deep) 100%);
+  border-color: rgba(255, 255, 255, .7); border-radius: 18px 18px 6px 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 6px 16px rgba(0, 80, 160, .3);
+  text-shadow: 0 1px 1px rgba(0, 60, 120, .5);
+}
+:root[data-theme="y2k"] .msg.user.undoable:hover { outline: 2px solid var(--text); outline-offset: 3px; }
+:root[data-theme="y2k"] .msg .play-mine { text-shadow: none; }
+
+/* ---------- the verdict under your bubble ----------
+   A clean take is a small glass pill on the right (ink 8.76:1); what it
+   opens are glass notes, each label in its note's ink. */
+:root[data-theme="y2k"] .chip-row {
+  max-width: 82%; margin: 0 0 12px auto;
+  display: flex; flex-direction: column; align-items: flex-end;
+}
+:root[data-theme="y2k"] .chip-detail { align-self: stretch; }
+:root[data-theme="y2k"] .chip {
+  background: var(--y2k-pill); color: var(--text);
+  border: 1px solid var(--y2k-edge); border-radius: 999px; box-shadow: var(--y2k-pill-shadow);
+  padding: 4px 12px; font-size: 12px; font-weight: 800;
+}
+:root[data-theme="y2k"] .chip.ok:hover { background: var(--y2k-pill-hi); }
+:root[data-theme="y2k"] .chip.ok:active { box-shadow: inset 0 2px 4px rgba(0, 80, 160, .3); }
+:root[data-theme="y2k"] .chip-block {
+  background: var(--y2k-glass-hi); color: var(--text);
+  border: 1px solid var(--y2k-edge); border-radius: 14px; padding: 8px 12px;
+}
+:root[data-theme="y2k"] .chip-block.corr > .label { color: var(--correct-ink); }
+:root[data-theme="y2k"] .chip-block.sug > .label { color: var(--suggest-ink); }
+
+/* ---------- the correction: lime glass with the green check orb ----------
+   The mockup's box: lime glass (#E8FFD6 at 95% down to #BEF5A0 at 85%), a
+   1px white edge, the white inset line, a green drop, 16px corners; the
+   26px green gloss orb with a white check at the top left, the text in a
+   column beside it in the dark green (7.24:1 at the worst spot). The
+   verdict chip is the box's first line ("고칠 곳 · 관사") with a chevron
+   that turns down when it opens; opened, the box reads as the mockup's --
+   the fixed sentence in bold 15px, then the explanation at 13px, then the
+   other wording and the re-speak key. The re-speak row is display: contents
+   so the fixed sentence can lead. One width shut and open. */
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) {
+  display: block; position: relative; width: 88%; max-width: none; margin: 0 0 12px auto;
+  padding: 12px 14px 12px 50px; color: var(--correct-ink);
+  background: linear-gradient(180deg, rgba(232, 255, 214, .95), rgba(190, 245, 160, .85));
+  border: 1px solid #ffffff; border-radius: 16px;
+  box-shadow: inset 0 1px 0 #ffffff, 0 6px 16px rgba(40, 140, 60, .25);
+}
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix)::before {
+  content: ""; position: absolute; left: 14px; top: 12px; width: 26px; height: 26px;
+  border-radius: 50%; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 14px 14px no-repeat,
+    radial-gradient(circle at 35% 30%, #ffffff 0 12%, #7be08a 30%, #1fa045 80%);
+  box-shadow: 0 2px 4px rgba(16, 114, 47, .35);
+}
+:root[data-theme="y2k"] .chip.fix {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; text-align: left;
+  background: none; color: var(--correct-ink); border: 0; border-radius: 0; box-shadow: none;
+  padding: 0; font-size: 14px; font-weight: 800; line-height: 1.35;
+}
+:root[data-theme="y2k"] .chip.fix::after {
+  content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px 2px 0; pointer-events: none;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform var(--dur-fast) ease;
+}
+:root[data-theme="y2k"] .chip.fix[aria-expanded="true"]::after { transform: rotate(45deg); }
+:root[data-theme="y2k"] .chip.fix:hover { text-decoration: underline; text-underline-offset: 3px; }
+:root[data-theme="y2k"] .chip.fix:focus-visible { outline: 2px solid var(--correct-ink); outline-offset: 3px; border-radius: 4px; }
+
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .chip-detail-inner {
+  display: flex; flex-direction: column; gap: 4px;
+}
+/* A 2px spacer, so whatever leads the opened box sits 6px under the chip
+   line whichever block it is. */
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .chip-detail-inner::before {
+  content: ""; height: 2px; order: 0; pointer-events: none;
+}
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .chip-detail-inner > * { margin-top: 0; }
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .respeak-row { display: contents; }
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .respeak-target {
+  order: 1; padding: 0; font-size: 15px; font-weight: 800; line-height: 1.35;
+}
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .chip-block {
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--correct-ink);
+  font-size: 13px; line-height: 1.4;
+}
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .chip-block > .label { color: inherit; }
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .chip-block.corr { order: 2; }
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .chip-block.sug { order: 3; }
+/* The re-speak key keeps room under it for its drop: the detail clips. */
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .respeak {
+  order: 4; align-self: flex-start; margin: 6px 0 8px;
+}
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .respeak-result,
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .respeak-result.good,
+:root[data-theme="y2k"] .chip-row:has(> .chip.fix) .respeak-result.bad {
+  order: 5; margin: 0; color: var(--correct-ink); font-weight: 700;
+}
+
+/* 뭐라고 하지?: warm glass under the host's, on the left (ink 9.56:1, the
+   orange title 6.08:1 at the worst spot). */
+:root[data-theme="y2k"] .suggest-card {
+  max-width: 82%; margin: 0 auto 12px 0; padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(255, 247, 235, .95), rgba(255, 232, 200, .85));
+  border: 1px solid #ffffff; border-radius: 16px;
+  box-shadow: inset 0 1px 0 #ffffff, 0 6px 16px rgba(160, 90, 0, .2);
+}
+:root[data-theme="y2k"] .suggest-title { font-weight: 800; }
+
+/* ---------- the goal panel: the mockup's scene card ----------
+   Glass, 20px corners, 14px 16px inside; TODAY'S SCENE in the mockup's
+   tracked 12px capitals (the accent ink, 4.87:1 at the worst spot) over the
+   panel's own title at 22px 800. The current step is a pale-aqua wash
+   (accent ink 5.81:1). */
+:root[data-theme="y2k"] .side-panel { padding: 14px 16px; font-size: 14px; }
+:root[data-theme="y2k"] #panel-title {
+  margin: 0 0 8px; font-size: 22px; font-weight: 800; line-height: 1.2; color: var(--text);
+}
+:root[data-theme="y2k"] #panel-title::before {
+  content: "TODAY'S SCENE"; content: "TODAY'S SCENE" / ""; display: block; margin-bottom: 2px; pointer-events: none;
+  font-size: 12px; font-weight: 800; line-height: 1.4; letter-spacing: 1px; color: var(--accent-ink);
+}
+:root[data-theme="y2k"] #panel-body li { border-radius: 10px; }
+:root[data-theme="y2k"] #panel-body li.current {
+  background: rgba(214, 240, 255, .9); color: var(--accent-ink); font-weight: 700;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+/* ---------- the deck: the orb, its prompt, the type-in row ----------
+   A glass tray standing 12px off the bottom edge: white at 72% so the
+   bubbles scrolling under it can't drown the hint (faint 6.85:1 even over
+   your blue bubble), frosted where the browser can. As the mockup: the orb
+   centred, the hint under it, the capsule field and 보내기 underneath.
+   #mic-hint keeps its two-line box and #btn-cancel its held place, so the
+   tray never changes height when a listen starts. */
+:root[data-theme="y2k"] #mic-dock {
+  bottom: 12px; margin-top: 16px; padding: 16px 16px 14px;
+  background: rgba(255, 255, 255, .72);
+  border: 1px solid var(--y2k-edge); border-radius: 24px;
+  box-shadow: inset 0 1px 0 #ffffff, 0 10px 24px rgba(0, 80, 160, .22);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root[data-theme="y2k"] #mic-dock {
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+}
+:root[data-theme="y2k"] #mic-hint { font-size: 13px; font-weight: 600; color: var(--text-dim); margin-top: 10px; }
+
+/* The mic: the mockup's 86px green gloss orb -- a white shine up and to
+   the left, green down to the deep #10722F at the rim, a shade pressed into
+   its underside, a 2px white rim and a green drop. The white mic glyph
+   (32px) carries a dark-green shadow one step down, as the mockup's white
+   print does, so it stays drawn where it crosses the pale shine. Pointing
+   lifts the drop, a press sinks the shade inward. While it listens a soft
+   green halo breathes around it (shadow only, so the tray keeps its size;
+   held still under reduced motion). */
+:root[data-theme="y2k"] .mic {
+  width: 86px; height: 86px; border-radius: 50%;
+  background: var(--y2k-orb-green); border: 2px solid var(--y2k-edge);
+  box-shadow: 0 10px 24px rgba(16, 114, 47, .4), inset 0 -6px 12px rgba(0, 60, 20, .35);
+}
+:root[data-theme="y2k"] .mic::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: rgba(0, 60, 20, .55); transform: translateY(1.5px);
+  -webkit-mask: var(--mic-glyph) center / 32px 32px no-repeat;
+  mask: var(--mic-glyph) center / 32px 32px no-repeat;
+}
+:root[data-theme="y2k"] .mic::after {
+  pointer-events: none; background: #ffffff;
+  -webkit-mask-size: 32px 32px; mask-size: 32px 32px;
+}
+:root[data-theme="y2k"] .mic:hover:not(:disabled) {
+  box-shadow: 0 12px 28px rgba(16, 114, 47, .5), inset 0 -6px 12px rgba(0, 60, 20, .35);
+}
+:root[data-theme="y2k"] .mic:active:not(:disabled) {
+  box-shadow: 0 4px 10px rgba(16, 114, 47, .4), inset 0 4px 12px rgba(0, 60, 20, .45);
+}
+:root[data-theme="y2k"] .mic.listening {
+  opacity: 1;
+  box-shadow: 0 0 0 6px rgba(45, 179, 86, .3), 0 10px 24px rgba(16, 114, 47, .4), inset 0 -6px 12px rgba(0, 60, 20, .35);
+  animation: y2k-halo 1.6s ease-in-out infinite;
+}
+@keyframes y2k-halo {
+  50% { box-shadow: 0 0 0 12px rgba(45, 179, 86, .12), 0 10px 24px rgba(16, 114, 47, .4), inset 0 -6px 12px rgba(0, 60, 20, .35); }
+}
+:root[data-theme="y2k"] .mic:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
+@media (max-width: 480px) {
+  :root[data-theme="y2k"] .mic { width: 72px; height: 72px; }
+}
+
+/* The type-in row at the mockup's 44px: the capsule field, 보내기 and the
+   other keys all one height, whatever their label. */
+:root[data-theme="y2k"] #controls { margin-top: 12px; }
+:root[data-theme="y2k"] #text-input { height: 44px; font-size: 14px; }
+:root[data-theme="y2k"] #controls > button { height: 44px; padding-top: 0; padding-bottom: 0; }
+:root[data-theme="y2k"] #btn-send { padding: 0 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="y2k"] .mic.listening { animation: none; opacity: 1; }
+  :root[data-theme="y2k"] .chip.fix::after { transition: none; }
+  :root[data-theme="y2k"] button { transition: none; }
+}

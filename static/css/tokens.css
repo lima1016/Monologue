@@ -17,6 +17,24 @@
      was chosen to get away from. */
   --font-sans: Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif;
 
+  /* Retro themes (docs/superpowers/specs/2026-09-27-monologue-retro-themes-design.md
+     §2) restate these six; the default here is deliberately "what the six
+     existing themes already look like" so adding them changes nothing until a
+     theme file overrides one. --font-display carries titles, big numbers and
+     the header logo letters; --font-mono is for label/record/code-feel text;
+     --border-w is every card/button/bubble/input border's width;
+     --shadow-hard is the retro themes' offset hard shadow (none of the six
+     existing themes uses it, so components.css never adds a box-shadow
+     declaration that wasn't already there just to hold this var);
+     --label-case/--label-spacing are text-transform/letter-spacing for small
+     labels. */
+  --font-display: var(--font-sans);
+  --font-mono: ui-monospace, "D2Coding", monospace;
+  --border-w: 1px;
+  --shadow-hard: none;
+  --label-case: none;
+  --label-spacing: normal;
+
   --bg: #faf5ef;
   --surface: #fffdfa;
   /* Must stay visibly distinct from --bg, not merely different from it. The

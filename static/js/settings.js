@@ -120,9 +120,23 @@ export async function saveReadingPrefs() {
    The attributes on <html> are what tokens.css keys on. The inline script at
    the top of index.html applies the saved pair before first paint; this is
    the same logic for the dialog, which applies a choice at once and saves
-   it. Keep THEMES, MODES and the two keys in step with that script. */
-export const THEMES = ['default', 'forest', 'sea', 'lavender', 'ink', 'white'];
+   it. Keep THEMES, MODES, FIXED_MODE and the two keys in step with that
+   script.
+
+   The last seven are the retro themes (static/css/themes/<id>.css). Each has
+   one brightness only: while one is on, <html data-mode> is held at its
+   FIXED_MODE value and <html data-theme-fixed> is set, but what is *saved*
+   is still the learner's own brightness, so leaving the retro theme brings
+   it back. */
+export const THEMES = [
+  'default', 'forest', 'sea', 'lavender', 'ink', 'white',
+  'hardware', 'terminal', 'pixel', 'brutal', 'retro-os', 'y2k', 'riso',
+];
 export const MODES = ['auto', 'light', 'dark'];
+export const FIXED_MODE = {
+  hardware: 'light', terminal: 'dark', pixel: 'dark', brutal: 'light', 'retro-os': 'light', y2k: 'light', riso: 'light',
+};
+const FIXED_NOTE = '이 테마는 밝기가 정해져 있어요';
 /* What a learner with nothing saved sees: 보라 · 밝게 (the user's pick). The
    head script in index.html starts from the same pair. */
 export const DEFAULT_THEME = 'lavender';
@@ -145,8 +159,12 @@ export function readScreenPrefs() {
 }
 
 /* Mark the pressed swatch and brightness button. getAttribute/setAttribute
-   by id, so it runs the same under the node dom-shim as in a browser. */
+   by id, so it runs the same under the node dom-shim as in a browser.
+   `mode` is what the screen shows -- under a retro theme that is its fixed
+   brightness, and the three buttons are disabled with the note line saying
+   why (the line is always there, empty otherwise, so nothing moves). */
 function syncScreenControls(theme, mode) {
+  const fixed = theme in FIXED_MODE;
   for (const t of THEMES) {
     const b = document.getElementById(`theme-${t}`);
     if (b) b.setAttribute('aria-pressed', String(t === theme));
@@ -156,8 +174,16 @@ function syncScreenControls(theme, mode) {
     if (!b) continue;
     b.setAttribute('aria-pressed', String(m === mode));
     b.classList.toggle('on', m === mode);
+    b.disabled = fixed;
   }
+  const note = document.getElementById('mode-fixed-note');
+  if (note) note.textContent = fixed ? FIXED_NOTE : '';
 }
+
+/* The learner's own brightness, which a retro theme doesn't overwrite. Set by
+   applyTheme; until then (a page that opened on a retro theme) it is read
+   back from storage. */
+let chosenMode = null;
 
 /* Apply a theme/brightness to <html> at once, reflect it in the dialog, and
    save it. Unknown values fall back to the defaults; a storage failure only
@@ -165,10 +191,14 @@ function syncScreenControls(theme, mode) {
 export function applyTheme(theme, mode) {
   const t = THEMES.includes(theme) ? theme : DEFAULT_THEME;
   const m = MODES.includes(mode) ? mode : DEFAULT_MODE;
+  const shown = FIXED_MODE[t] || m;
   const root = document.documentElement;
   root.setAttribute('data-theme', t);
-  root.setAttribute('data-mode', m);
-  syncScreenControls(t, m);
+  root.setAttribute('data-mode', shown);
+  if (t in FIXED_MODE) root.setAttribute('data-theme-fixed', '');
+  else root.removeAttribute('data-theme-fixed');
+  chosenMode = m;
+  syncScreenControls(t, shown);
   try {
     globalThis.localStorage?.setItem(THEME_KEY, t);
     globalThis.localStorage?.setItem(MODE_KEY, m);
@@ -181,10 +211,11 @@ export function applyTheme(theme, mode) {
    choice. Each button carries its own value, read with getAttribute. */
 export function initScreenPrefs() {
   const current = { theme: readCurrentTheme(), mode: readCurrentMode() };
+  chosenMode = current.theme in FIXED_MODE ? readScreenPrefs().mode : current.mode;
   syncScreenControls(current.theme, current.mode);
   for (const t of THEMES) {
     document.getElementById(`theme-${t}`)?.addEventListener('click', () => {
-      applyTheme(t, readCurrentMode());
+      applyTheme(t, chosenMode ?? readCurrentMode());
     });
   }
   for (const m of MODES) {

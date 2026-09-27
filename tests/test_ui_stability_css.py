@@ -5,7 +5,11 @@ CSS = (Path(__file__).resolve().parents[1] / "static" / "css")
 
 
 def _all_css():
-    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(CSS.glob("*.css")))
+    # rglob: the retro themes in css/themes/ load with the rest, so a stray
+    # animation or transform there has to meet the same rules. Sorted paths
+    # put components.css ahead of themes/, so a rule looked up by its bare
+    # selector below still finds the components.css original first.
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(CSS.rglob("*.css")))
 
 
 def test_notice_floats_instead_of_pushing_the_page():
@@ -387,3 +391,37 @@ def test_health_notice_fades_without_transform():
     assert "opacity: 1" in shown
     assert "transform" not in shown
     assert ".health-notice[hidden] {" not in css
+
+
+def test_stable_button_widths_budget_the_themes_own_border():
+    """A .btn-stable width (and the skeleton that stands in for one) counts
+    the button's two borders as 2 * var(--border-w), never a literal 2px: a
+    retro theme's 3-4px border would otherwise eat into the label's room, and
+    the key would grow a few pixels when its longer label arrives."""
+    css = re.sub(r"/\*.*?\*/", "", _all_css(), flags=re.S)
+    found = 0
+    for head, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if not re.search(r"btn-stable|skel-btn", head):
+            continue
+        for prop, value in re.findall(r"(?:^|;)\s*((?:min-)?(?:width|height))\s*:\s*(calc\([^;]*)", body):
+            found += 1
+            assert not re.search(r"\+\s*2px\s*\)", value), f"{head.strip()} {prop}: {value}"
+            assert "2 * var(--border-w)" in value, f"{head.strip()} {prop}: {value}"
+    assert found >= 8
+
+
+def test_level_line_reserves_room_for_the_themes_own_border():
+    """Every .level-line reservation holds the small buttons' row, and that
+    row's height counts the buttons' two borders as 2 * var(--border-w): with
+    a literal 2px, a retro theme's 3-4px border made the loaded line taller
+    than its skeleton and the page jumped when the level arrived."""
+    css = re.sub(r"/\*.*?\*/", "", _all_css(), flags=re.S)
+    found = 0
+    for head, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if not any(part.strip() == ".level-line" for part in head.split(",")):
+            continue
+        for value in re.findall(r"(?:^|;)\s*min-height\s*:\s*(calc\([^;]*)", body):
+            found += 1
+            assert not re.search(r"\+\s*2px\b", value), f"{head.strip()}: {value}"
+            assert "2 * var(--border-w)" in value, f"{head.strip()}: {value}"
+    assert found >= 3
