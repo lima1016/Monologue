@@ -1,5 +1,7 @@
 """화면 테마(기본/숲/바다/보라/먹/하양) x 밝기(밝게/어둡게)를 tokens.css에서
 직접 풀어 보고, 기본 팔레트가 지키는 대비 규칙을 12가지 조합 모두에 적용한다.
+레트로 테마 7개(static/css/themes/<id>.css)는 밝기가 하나로 정해져 있어
+그 한 벌만 같은 규칙으로 잰다.
 
 브라우저 없이 확인할 수 있는 것은 여기까지다: 각 조합에서 어떤 값이 이기는지
 (선택자와 순서), 그 값들의 WCAG 대비. 눈으로 보는 확인은 이 테스트가 대신하지
@@ -16,8 +18,17 @@ TOKENS = ROOT / "static" / "css" / "tokens.css"
 INDEX = ROOT / "static" / "index.html"
 SETTINGS_JS = ROOT / "static" / "js" / "settings.js"
 
+COMPONENTS = ROOT / "static" / "css" / "components.css"
+THEME_DIR = ROOT / "static" / "css" / "themes"
+
 THEMES = ["forest", "sea", "lavender", "ink", "white"]
 ALL_THEMES = ["default", *THEMES]
+# Retro themes and the one brightness each is fixed at (spec §1/§3). They have
+# no dark copy, so they sit outside the light/dark matrix below.
+RETRO = {
+    "hardware": "light", "terminal": "dark", "pixel": "dark", "brutal": "light",
+    "retro-os": "light", "y2k": "light", "riso": "light",
+}
 MEDIA_DARK = "(prefers-color-scheme: dark)"
 
 
@@ -59,13 +70,14 @@ def _rules(css):
 
 
 RULES = _rules(_read(TOKENS))
+RETRO_RULES = {t: _rules(_read(THEME_DIR / f"{t}.css")) if (THEME_DIR / f"{t}.css").exists() else [] for t in RETRO}
 
 
-def _block(selector, media=None):
+def _block(selector, media=None, rules=None):
     """Every declaration made under exactly this selector, later ones winning
     -- `:root[data-mode="dark"]` is written as two rules (color-scheme, and
     the forced-dark palette)."""
-    found = [d for m, s, d in RULES if s == selector and m == media]
+    found = [d for m, s, d in (RULES if rules is None else rules) if s == selector and m == media]
     assert found, f"no `{selector}` block (media={media})"
     merged = {}
     for d in found:
@@ -93,12 +105,27 @@ def _dark_selectors(theme):
     return f'{base}:not([data-mode="light"])', f'{base}[data-mode="dark"]'
 
 
+def _retro_block(theme):
+    return _block(f':root[data-theme="{theme}"]', rules=RETRO_RULES[theme])
+
+
 def resolve(theme, mode):
     """Cascade the way the browser does for these selectors: each later/more
     specific block only ever adds to the one before, so source-order layering
     is exact here (the default dark blocks sit after every theme's light block,
-    and each theme's dark block is more specific than the default's)."""
+    and each theme's dark block is more specific than the default's).
+
+    A retro theme only has its fixed brightness: its file loads after
+    tokens.css and its `:root[data-theme="<id>"]` ties the default dark
+    blocks on specificity, so it wins on order over whatever they set."""
     tokens = dict(ROOT_LIGHT)
+    if theme in RETRO:
+        assert mode == RETRO[theme], f"{theme} is fixed at {RETRO[theme]}"
+        if mode == "dark":
+            tokens.update(_block(_dark_selectors("default")[0], MEDIA_DARK))
+            tokens.update(_block(_dark_selectors("default")[1]))
+        tokens.update(_retro_block(theme))
+        return tokens
     if theme != "default":
         tokens.update(_block(f':root[data-theme="{theme}"]'))
     if mode == "dark":
@@ -156,7 +183,8 @@ def _c(tokens, name):
     return _rgb(tokens[name], over=_rgb(tokens["--bg"]))
 
 
-COMBOS = [(t, m) for t in ALL_THEMES for m in ("light", "dark")]
+# The six themes in both brightnesses, then each retro theme in its one.
+COMBOS = [(t, m) for t in ALL_THEMES for m in ("light", "dark")] + list(RETRO.items())
 ids = [f"{t}-{m}" for t, m in COMBOS]
 
 # (foreground, background, minimum). The default palette's own rules -- see
@@ -263,12 +291,18 @@ def test_theme_ids_agree_across_css_html_and_js():
     js = _read(SETTINGS_JS)
     css_themes = sorted({m for m in re.findall(r'data-theme="([\w-]+)"', _read(TOKENS))})
     assert css_themes == sorted(THEMES)
-    for theme in ALL_THEMES:
+    assert sorted(p.stem for p in THEME_DIR.glob("*.css")) == sorted(RETRO)
+    for theme in [*ALL_THEMES, *RETRO]:
         assert f'data-theme-choice="{theme}"' in html, f"no swatch for {theme}"
         assert f"'{theme}'" in js, f"settings.js doesn't know {theme}"
     head = html[:html.index("</head>")]
-    for theme in ALL_THEMES:
-        assert theme in head.split("<script>", 1)[1], f"pre-paint script doesn't accept {theme}"
+    script = head.split("<script>", 1)[1].split("</script>", 1)[0]
+    for theme in [*ALL_THEMES, *RETRO]:
+        assert theme in script, f"pre-paint script doesn't accept {theme}"
+    for theme, mode in RETRO.items():
+        fixed = rf"'?{theme}'?\s*:\s*'{mode}'"
+        assert re.search(fixed, script), f"pre-paint script doesn't fix {theme} at {mode}"
+        assert re.search(fixed, js), f"settings.js doesn't fix {theme} at {mode}"
 
 
 def test_pre_paint_script_runs_before_the_stylesheets():
@@ -287,3 +321,152 @@ def test_swatch_shows_the_themes_own_light_colours(theme):
     assert m, f"no swatch colours for {theme}"
     t = resolve(theme, "light")
     assert (m.group(1), m.group(2)) == (t["--bg"], t["--accent"])
+
+
+# ---------- retro themes: one fixed brightness each ----------
+
+RETRO_IDS = list(RETRO)
+
+
+@pytest.mark.parametrize("theme", RETRO_IDS)
+def test_retro_theme_defines_every_colour_token_and_its_scheme(theme):
+    """Same rule as the six: no colour inherited from 기본 (or, for a dark
+    one, from 기본's dark palette). color-scheme is the theme's own, so
+    native widgets follow the fixed brightness."""
+    block = _retro_block(theme)
+    missing = [n for n in COLOUR_TOKENS if n not in block]
+    assert not missing, f"{theme} lacks {missing}"
+    assert block.get("color-scheme") == RETRO[theme]
+
+
+@pytest.mark.parametrize("theme", RETRO_IDS)
+def test_retro_theme_has_no_brightness_variants(theme):
+    """Fixed brightness means one palette: nothing keyed on data-mode or the
+    OS scheme."""
+    css = re.sub(r"/\*.*?\*/", "", _read(THEME_DIR / f"{theme}.css"), flags=re.S)
+    assert "data-mode" not in css
+    assert "prefers-color-scheme" not in css
+
+
+INKS = ["--correct-ink", "--suggest-ink", "--accent-ink"]
+
+
+@pytest.mark.parametrize("theme", RETRO_IDS)
+@pytest.mark.parametrize("ink", INKS)
+def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
+    """The inks are also plain text colours (the re-speak verdicts, the fixed
+    sentence, the weak-point count), on the page and on cards -- so a retro
+    palette can't keep them readable on their tinted backgrounds only."""
+    t = resolve(theme, RETRO[theme])
+    for bg in ("--bg", "--surface"):
+        ratio = contrast(_c(t, ink), _c(t, bg))
+        assert ratio >= 4.5, f"{theme}: {ink} on {bg} is {ratio:.2f}:1"
+
+
+# The leak check: every selector in a theme file sits under that theme.
+
+def _selectors(css):
+    """[(kind, text)] for every rule head: ("sel", selector) for style rules
+    (recursing into @media/@supports), ("at", head) for any other at-rule."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    out = []
+
+    def walk(body):
+        j = 0
+        while True:
+            open_ = body.find("{", j)
+            if open_ < 0:
+                return
+            head = " ".join(body[j:open_].split())
+            depth, k = 1, open_ + 1
+            while depth:
+                depth += {"{": 1, "}": -1}.get(body[k], 0)
+                k += 1
+            if head.startswith(("@media", "@supports")):
+                walk(body[open_ + 1:k - 1])
+            elif head.startswith("@"):
+                out.append(("at", head))
+            else:
+                out.extend(("sel", part.strip()) for part in head.split(","))
+            j = k
+
+    walk(css)
+    return out
+
+
+def _leaks(theme, css):
+    ok = (f':root[data-theme="{theme}"]', f'[data-theme="{theme}"]')
+    bad = []
+    for kind, text in _selectors(css):
+        if kind == "sel" and not text.startswith(ok):
+            bad.append(text)
+        elif kind == "at" and not text.startswith(f"@keyframes {theme}-"):
+            bad.append(text)
+    return bad
+
+
+def test_leak_check_catches_a_stray_rule():
+    css = """:root[data-theme="pixel"] { --bg: #000; }
+    /* .comment { } */
+    [data-theme="pixel"] .msg, .msg.user { color: red; }
+    @media (max-width: 600px) { .mic { width: 1px; } [data-theme="pixel"] .ok { x: y; } }
+    @keyframes blink { from { opacity: 0; } }
+    @keyframes pixel-blink { from { opacity: 0; } }"""
+    assert _leaks("pixel", css) == [".msg.user", ".mic", "@keyframes blink"]
+
+
+@pytest.mark.parametrize("theme", RETRO_IDS)
+def test_retro_theme_rules_stay_under_their_theme(theme):
+    """A theme's decoration must not reach any other theme: every selector
+    starts at `:root[data-theme="<id>"]` / `[data-theme="<id>"]`, and a
+    keyframes name carries the theme id so two themes can't collide."""
+    assert _leaks(theme, _read(THEME_DIR / f"{theme}.css")) == []
+
+
+def test_theme_files_load_between_tokens_and_components():
+    """After tokens.css (a theme file's :root[data-theme] ties tokens.css's
+    dark blocks on specificity, so it has to win on order) and before
+    components.css."""
+    head = _read(INDEX).split("</head>", 1)[0]
+    links = re.findall(r'<link rel="stylesheet" href="([^"]+)">', head)
+    tokens, components = links.index("/css/tokens.css"), links.index("/css/components.css")
+    for theme in RETRO:
+        href = f"/css/themes/{theme}.css"
+        assert href in links, f"{href} is not linked"
+        assert tokens < links.index(href) < components, f"{href} is out of order"
+
+
+@pytest.mark.parametrize("theme", RETRO_IDS)
+def test_retro_swatch_shows_the_themes_own_colours(theme):
+    html = _read(INDEX)
+    m = re.search(
+        rf'<button[^>]*class="swatch swatch-retro"[^>]*data-theme-choice="{theme}"[^>]*'
+        rf'style="--sw-bg: (#[0-9a-f]+); --sw-fg: (#[0-9a-f]+); --sw-accent: (#[0-9a-f]+); --sw-font: [^"]+;"',
+        html,
+    )
+    assert m, f"no retro swatch colours for {theme}"
+    t = resolve(theme, RETRO[theme])
+    assert m.groups() == (t["--bg"], t["--text"], t["--accent"])
+
+
+RETRO_NAMES = {"hardware": "녹음기", "terminal": "터미널", "pixel": "픽셀", "brutal": "브루탈",
+               "retro-os": "옛 맥", "y2k": "에어로", "riso": "리소"}
+
+
+def test_retro_swatches_are_their_own_labelled_group():
+    html = _read(INDEX)
+    group = re.search(
+        r'<div class="swatches swatches-retro" role="group" aria-label="레트로 테마">(.*?)</div>\s*<span class="seg"',
+        html, flags=re.S)
+    assert group, "no 레트로 테마 group just before the brightness buttons"
+    for theme, name in RETRO_NAMES.items():
+        assert re.search(rf'id="theme-{theme}"[^>]*>.*?{name}</span>\s*</button>', group.group(1), flags=re.S), theme
+
+
+def test_fixed_brightness_note_always_holds_its_line():
+    """The note's words come and go with the theme; its line doesn't, so
+    choosing a retro theme never pushes the rest of the dialog down."""
+    html = _read(INDEX)
+    assert re.search(r'<p id="mode-fixed-note"[^>]*aria-live="polite"', html)
+    rules = [d for _, s, d in _rules(_read(COMPONENTS)) if s == "#mode-fixed-note"]
+    assert rules and "min-height" in rules[0], "#mode-fixed-note reserves no height"

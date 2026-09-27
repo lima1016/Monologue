@@ -9,7 +9,9 @@
      <html> before first paint -- no flash of the default palette. Mirrors
      applyTheme/readScreenPrefs in js/settings.js (same keys, same theme list;
      settings.test.js runs this very script, tests/test_themes_css.py checks
-     the ids). Storage that throws or holds junk leaves the defaults. -->
+     the ids). Storage that throws or holds junk leaves the defaults. A retro
+     theme holds data-mode at its own brightness (settings.js FIXED_MODE) and
+     marks <html data-theme-fixed>; the saved brightness is left as it is. -->
 <script>
 (function () {
   var theme = 'lavender', mode = 'light';
@@ -17,14 +19,27 @@
     theme = localStorage.getItem('screen-theme') || theme;
     mode = localStorage.getItem('screen-mode') || mode;
   } catch (e) { /* private window, blocked storage: defaults */ }
-  if (!/^(default|forest|sea|lavender|ink|white)$/.test(theme)) theme = 'lavender';
+  var fixed = { hardware: 'light', terminal: 'dark', pixel: 'dark', brutal: 'light', 'retro-os': 'light', y2k: 'light', riso: 'light' };
+  if (!/^(default|forest|sea|lavender|ink|white|hardware|terminal|pixel|brutal|retro-os|y2k|riso)$/.test(theme)) theme = 'lavender';
   if (!/^(auto|light|dark)$/.test(mode)) mode = 'light';
+  var isFixed = Object.prototype.hasOwnProperty.call(fixed, theme);
   document.documentElement.setAttribute('data-theme', theme);
-  document.documentElement.setAttribute('data-mode', mode);
+  document.documentElement.setAttribute('data-mode', isFixed ? fixed[theme] : mode);
+  if (isFixed) document.documentElement.setAttribute('data-theme-fixed', '');
 })();
 </script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/tokens.css">
+<!-- Retro themes: each file only acts under its own :root[data-theme]. After
+     tokens.css so a theme's palette wins over the dark blocks it ties on
+     specificity. -->
+<link rel="stylesheet" href="/css/themes/hardware.css">
+<link rel="stylesheet" href="/css/themes/terminal.css">
+<link rel="stylesheet" href="/css/themes/pixel.css">
+<link rel="stylesheet" href="/css/themes/brutal.css">
+<link rel="stylesheet" href="/css/themes/retro-os.css">
+<link rel="stylesheet" href="/css/themes/y2k.css">
+<link rel="stylesheet" href="/css/themes/riso.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/components.css">
 </head>
@@ -549,7 +564,9 @@
 <dialog id="settings">
   <h2>설정</h2>
   <!-- Swatch colours are each theme's light --bg and --accent (the test
-       compares them with tokens.css). -->
+       compares them with tokens.css). A retro swatch is a mini card in its
+       theme's fixed-brightness --bg, --text and --accent (compared with
+       css/themes/<id>.css) and its display face. -->
   <fieldset id="screen-prefs">
     <legend>화면</legend>
     <div class="swatches" role="group" aria-label="테마">
@@ -560,11 +577,23 @@
       <button type="button" class="swatch" id="theme-ink" data-theme-choice="ink" aria-pressed="false" style="--sw-bg: #f5f1e7; --sw-accent: #262522;"><span class="swatch-chip" aria-hidden="true"></span>먹</button>
       <button type="button" class="swatch" id="theme-white" data-theme-choice="white" aria-pressed="false" style="--sw-bg: #f4f5f7; --sw-accent: #1a66d6;"><span class="swatch-chip" aria-hidden="true"></span>하양</button>
     </div>
+    <div class="swatches swatches-retro" role="group" aria-label="레트로 테마">
+      <button type="button" class="swatch swatch-retro" id="theme-hardware" data-theme-choice="hardware" aria-pressed="false" style="--sw-bg: #e3e2dd; --sw-fg: #141414; --sw-accent: #ff4f12; --sw-font: 'Doto', var(--font-sans);"><span class="swatch-sample" aria-hidden="true">Aa 가</span><span class="swatch-name">녹음기</span></button>
+      <button type="button" class="swatch swatch-retro" id="theme-terminal" data-theme-choice="terminal" aria-pressed="false" style="--sw-bg: #070b07; --sw-fg: #9cff8f; --sw-accent: #9cff8f; --sw-font: 'VT323', 'D2Coding', monospace;"><span class="swatch-sample" aria-hidden="true">Aa 가</span><span class="swatch-name">터미널</span></button>
+      <button type="button" class="swatch swatch-retro" id="theme-pixel" data-theme-choice="pixel" aria-pressed="false" style="--sw-bg: #1a1c2c; --sw-fg: #f4f4f4; --sw-accent: #41a6f6; --sw-font: 'Press Start 2P', 'Galmuri11', monospace;"><span class="swatch-sample" aria-hidden="true">Aa 가</span><span class="swatch-name">픽셀</span></button>
+      <button type="button" class="swatch swatch-retro" id="theme-brutal" data-theme-choice="brutal" aria-pressed="false" style="--sw-bg: #ffdd55; --sw-fg: #111111; --sw-accent: #111111; --sw-font: 'Archivo Black', 'Black Han Sans', var(--font-sans);"><span class="swatch-sample" aria-hidden="true">Aa 가</span><span class="swatch-name">브루탈</span></button>
+      <button type="button" class="swatch swatch-retro" id="theme-retro-os" data-theme-choice="retro-os" aria-pressed="false" style="--sw-bg: #9a9a9a; --sw-fg: #000000; --sw-accent: #000000; --sw-font: 'Galmuri11', 'D2Coding', monospace;"><span class="swatch-sample" aria-hidden="true">Aa 가</span><span class="swatch-name">옛 맥</span></button>
+      <button type="button" class="swatch swatch-retro" id="theme-y2k" data-theme-choice="y2k" aria-pressed="false" style="--sw-bg: #c8ecfc; --sw-fg: #0b3556; --sw-accent: #0e7ac0; --sw-font: 'Michroma', var(--font-sans);"><span class="swatch-sample" aria-hidden="true">Aa 가</span><span class="swatch-name">에어로</span></button>
+      <button type="button" class="swatch swatch-retro" id="theme-riso" data-theme-choice="riso" aria-pressed="false" style="--sw-bg: #f4f1eb; --sw-fg: #004a85; --sw-accent: #0060a8; --sw-font: 'Anton', 'Black Han Sans', var(--font-sans);"><span class="swatch-sample" aria-hidden="true">Aa 가</span><span class="swatch-name">리소</span></button>
+    </div>
     <span class="seg" role="group" aria-label="밝기">
       <button type="button" id="mode-auto" data-mode-choice="auto" aria-pressed="false">자동</button>
       <button type="button" id="mode-light" data-mode-choice="light" class="on" aria-pressed="true">밝게</button>
       <button type="button" id="mode-dark" data-mode-choice="dark" aria-pressed="false">어둡게</button>
     </span>
+    <!-- Empty unless a retro theme is on; its line is reserved either way
+         (components.css) so choosing one doesn't push the dialog down. -->
+    <p id="mode-fixed-note" aria-live="polite"></p>
   </fieldset>
   <label>언어
     <select id="settings-language">

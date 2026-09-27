@@ -531,6 +531,19 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
                border: 1px solid var(--line);
                background: linear-gradient(135deg, var(--sw-bg) 50%, var(--sw-accent) 50%); }
 .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+/* 레트로 테마: a mini card in the theme's own ground, ink and display face
+   (--sw-* inline in index.html), with its accent as the rule under the
+   sample. Same pressed ring as the six above. */
+.swatch-retro { --sw-fg: var(--text); --sw-font: var(--font-sans); /* overridden inline per theme */
+                flex-direction: column; align-items: flex-start; gap: var(--space-1);
+                background: var(--sw-bg); color: var(--sw-fg); }
+.swatch-sample { font-family: var(--sw-font); font-size: var(--text-base); line-height: 1.2;
+                 border-bottom: 3px solid var(--sw-accent); }
+.swatch-name { font-size: var(--text-xs); }
+/* 이 테마는 밝기가 정해져 있어요 -- the words come and go with the theme, the
+   line never does (settings.js only swaps its text). */
+#mode-fixed-note { min-height: 1.5em; line-height: 1.5; margin: var(--space-2) 0 0;
+                   font-size: var(--text-sm); color: var(--text-dim); }
 
 /* --- session screen --- */
 
