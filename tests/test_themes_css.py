@@ -371,7 +371,9 @@ def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
 # yellow as well as on white (its first faint grey was 3.99:1 on the yellow).
 # 옛 맥's hints sit on the grey desktop as well as in its white windows (its
 # first faint grey was 2.9:1 on the desktop).
-DIM_ON_CARDS = ["terminal", "pixel", "brutal", "retro-os"]
+# 에어로's hints sit on glass and on the sky itself (its first faint blue
+# was 1.56:1 on the sky's top).
+DIM_ON_CARDS = ["terminal", "pixel", "brutal", "retro-os", "y2k"]
 
 
 @pytest.mark.parametrize("theme", DIM_ON_CARDS)
@@ -414,6 +416,47 @@ def test_retro_os_text_reads_on_both_checker_cells(fg):
         assert ratio >= 4.5, f"retro-os: {fg} on the checker's {cell} is {ratio:.2f}:1"
 
 
+# 에어로's page is a sky gradient (a fixed layer), and --bg is only its
+# middle: text that lands on the page has to read on every stop, the
+# darkest #3FB6F5 at the top included.
+@pytest.mark.parametrize("fg", ["--text", "--text-dim", "--text-faint"])
+def test_y2k_text_reads_on_every_stop_of_the_sky(fg):
+    t = resolve("y2k", RETRO["y2k"])
+    sky = _block(':root[data-theme="y2k"] body::before', rules=RETRO_RULES["y2k"])["background"]
+    stops = re.findall(r"#[0-9a-fA-F]{6}", sky.split("linear-gradient", 1)[1])
+    assert len(stops) == 4, sky
+    for stop in stops:
+        ratio = contrast(_c(t, fg), _hex(stop))
+        assert ratio >= 4.5, f"y2k: {fg} on the sky's {stop} is {ratio:.2f}:1"
+
+
+# Its glass is white at 50-75% over that sky: text on it is measured over
+# the worst case, the glass over #3FB6F5 -- the lime correction glass (its
+# bottom stop, 85%) with the correction's ink.
+@pytest.mark.parametrize("fg", ["--text", "--text-dim", "--text-faint", "--accent-ink"])
+def test_y2k_text_reads_on_glass_over_the_darkest_sky(fg):
+    t = resolve("y2k", RETRO["y2k"])
+    glass = _rgb(t["--y2k-glass"], over=_hex("#3fb6f5"))
+    ratio = contrast(_c(t, fg), glass)
+    assert ratio >= 4.5, f"y2k: {fg} on glass is {ratio:.2f}:1"
+
+
+def test_y2k_correction_reads_on_the_lime_glass():
+    t = resolve("y2k", RETRO["y2k"])
+    lime = _rgb("rgba(190, 245, 160, .85)", over=_hex("#3fb6f5"))
+    ratio = contrast(_c(t, "--correct-ink"), lime)
+    assert ratio >= 4.5, f"y2k: correction on the lime glass is {ratio:.2f}:1"
+
+
+# The aqua capsule (primary, 보내기, the chosen tab) and your bubble print
+# white over a gradient, not over --accent: every body stop must hold it.
+@pytest.mark.parametrize("stop", ["--y2k-aqua-hi", "--y2k-aqua-lo", "--y2k-aqua-deep", "--y2k-aqua-press"])
+def test_y2k_white_print_reads_on_every_aqua_stop(stop):
+    t = resolve("y2k", RETRO["y2k"])
+    ratio = contrast(_c(t, "--on-accent"), _c(t, stop))
+    assert ratio >= 4.5, f"y2k: white on {stop} is {ratio:.2f}:1"
+
+
 # The primary button in each of its states. components.css paints it
 # --on-accent on --accent, and on hover --on-accent on --accent-ink -- a pair
 # no palette rule measures, and 2.46:1 in 녹음기's colours. A retro theme that
@@ -424,7 +467,7 @@ def test_retro_os_text_reads_on_both_checker_cells(fg):
 # sets on the idle button carries into hover unless the theme writes its own
 # `:hover:not(:disabled)` rule. Themes join the list as their decoration
 # lands.
-PRIMARY_CHECKED = ["hardware", "terminal", "pixel", "brutal", "retro-os"]
+PRIMARY_CHECKED = ["hardware", "terminal", "pixel", "brutal", "retro-os", "y2k"]
 PRIMARY_STATES = {"idle": "", "hover": ":hover:not(:disabled)", "active": ":active:not(:disabled)"}
 
 
