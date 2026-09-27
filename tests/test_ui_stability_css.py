@@ -408,3 +408,20 @@ def test_stable_button_widths_budget_the_themes_own_border():
             assert not re.search(r"\+\s*2px\s*\)", value), f"{head.strip()} {prop}: {value}"
             assert "2 * var(--border-w)" in value, f"{head.strip()} {prop}: {value}"
     assert found >= 8
+
+
+def test_level_line_reserves_room_for_the_themes_own_border():
+    """Every .level-line reservation holds the small buttons' row, and that
+    row's height counts the buttons' two borders as 2 * var(--border-w): with
+    a literal 2px, a retro theme's 3-4px border made the loaded line taller
+    than its skeleton and the page jumped when the level arrived."""
+    css = re.sub(r"/\*.*?\*/", "", _all_css(), flags=re.S)
+    found = 0
+    for head, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if not any(part.strip() == ".level-line" for part in head.split(",")):
+            continue
+        for value in re.findall(r"(?:^|;)\s*min-height\s*:\s*(calc\([^;]*)", body):
+            found += 1
+            assert not re.search(r"\+\s*2px\b", value), f"{head.strip()}: {value}"
+            assert "2 * var(--border-w)" in value, f"{head.strip()}: {value}"
+    assert found >= 3
