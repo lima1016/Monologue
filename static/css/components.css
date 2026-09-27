@@ -46,7 +46,7 @@ label { display: block; margin-bottom: var(--space-3); font-size: var(--text-sm)
 select, input[type=text] {
   display: block; width: 100%; margin-top: var(--space-1);
   padding: var(--space-2) var(--space-3); font: inherit;
-  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  border: var(--border-w) solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface); color: inherit;
 }
 /* One focus ring for everything focusable rather than a selector list that has
@@ -63,7 +63,7 @@ select, input[type=text] {
 button {
   font: inherit; padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm); cursor: pointer;
-  border: 1px solid var(--line); background: var(--surface); color: inherit;
+  border: var(--border-w) solid var(--line); background: var(--surface); color: inherit;
 }
 button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 button.primary:hover:not(:disabled) { background: var(--accent-ink); }
@@ -312,14 +312,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
      SAME line-height custom property its own skeleton reserves against
      instead of carrying an independent literal 1.55em that could drift. */
   --skel-line-h: 1.55em;
-  background: var(--surface); border: 1px solid var(--line);
+  background: var(--surface); border: var(--border-w) solid var(--line);
   border-radius: var(--radius); padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-3);
 }
 .report-card p { margin: 0 0 var(--space-2); line-height: 1.55; }
 .report-card p:last-child { margin-bottom: 0; }
 
-.fix-row { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.fix-row { padding: var(--space-2) 0; border-bottom: var(--border-w) solid var(--line); }
 .fix-row:last-child { border-bottom: 0; }
 /* 고친 표현의 위아래를 뒤집는다. Task 6부터는 취소선을 쓰지 않는다: 원문에
    줄을 긋는 것은 지워야 할 것으로 보이게 하는 일인데, 틀린 말도 학습자가
@@ -719,7 +719,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
      does), and opening it would grow the card. */
 .shadow-card { display: grid; align-content: start; gap: var(--space-3);
                margin-top: var(--space-5); padding: var(--space-6);
-               border: 1px solid var(--line); border-radius: var(--radius);
+               border: var(--border-w) solid var(--line); border-radius: var(--radius);
                background: var(--surface); }
 .shadow-card p { margin: 0; }
 .shadow-count { color: var(--text-dim); font-size: var(--text-sm); }
@@ -794,7 +794,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .timed-top h2 { margin: 0; }
 .timed-card { display: grid; align-content: start; gap: var(--space-4) var(--space-6);
               grid-template-columns: minmax(0, 1fr) var(--timed-side-w); align-items: start;
-              padding: var(--space-5); border: 1px solid var(--line);
+              padding: var(--space-5); border: var(--border-w) solid var(--line);
               border-radius: var(--radius); background: var(--surface); }
 .timed-card p { margin: 0; }
 .timed-head { display: grid; gap: var(--space-1); grid-column: 2; grid-row: 1;
@@ -900,7 +900,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .lt-top h2 { margin: 0; }
 .lt-card { display: grid; align-content: start; padding: var(--space-5);
            width: 100%; max-width: var(--lt-card-w); margin: 0 auto;
-           border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+           border: var(--border-w) solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .lt-card:has(> #lt-result:not([hidden])) { max-width: none; }
 .lt-card p { margin: 0; }
 .lt-slot { min-height: 20rem; display: grid; align-content: center; justify-items: center;
@@ -1651,7 +1651,7 @@ button.meaning:hover { color: var(--accent-ink); }
 #review-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
                gap: var(--space-2); align-items: stretch; }
 .review-empty { grid-column: 1 / -1; }
-.review-card { border: 1px solid var(--line); border-radius: var(--radius-sm);
+.review-card { border: var(--border-w) solid var(--line); border-radius: var(--radius-sm);
                padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); }
 .review-card > p { margin: 0; }
 .review-card .label { display: inline; margin: 0 var(--space-2) 0 0; }
