@@ -104,10 +104,11 @@
 }
 
 /* ---------- header: the chrome logo ----------
-   MONOLOGUE in Michroma 20px tracked 2px, filled with the mockup's chrome
-   (white, a hard grey horizon across the middle, pale again at the foot)
-   and lifted off the sky by a navy drop shadow. A logotype, so outside the
-   contrast rule; the shadow is what outlines it. The waveform sits in a
+   MONOLOGUE in Michroma 20px tracked 2px, filled with chrome: white, a
+   hard horizon across the middle, and a dark steel lower half (#5C7890 ->
+   #2E4A63; the mockup's pale foot vanished into the sky), held by a firm
+   navy outline and a 1px navy drop. A logotype, so outside the contrast
+   rule; the outline is what makes it read. The waveform sits in a
    small aqua gloss bubble. No rule under the header: the 1px stays, clear,
    so the toast's arithmetic (components.css) still holds. 마이페이지 and
    설정 are the mockup's TURN pill (the keys below). */
@@ -118,10 +119,10 @@
 }
 :root[data-theme="y2k"] .brand {
   gap: 10px;
-  background: linear-gradient(180deg, #ffffff 0%, #d6e4ee 48%, #7e97ac 52%, #eaf2f8 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #d6e4ee 48%, #5c7890 52%, #2e4a63 100%);
   -webkit-background-clip: text; background-clip: text;
   color: transparent; -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 1px rgba(11, 53, 86, .6));
+  filter: drop-shadow(0 1px 0 #0b3556) drop-shadow(0 0 1px #0b3556);
 }
 :root[data-theme="y2k"] .brand-mark {
   width: 32px; height: 32px; padding: 7px; border-radius: 50%;
