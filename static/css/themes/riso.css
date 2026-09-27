@@ -1,0 +1,37 @@
+/* 리소 (riso) -- brightness fixed: 밝게.
+
+   Risograph print. Colours from the mockup (retro-themes-mockups/riso.html):
+   paper #F4F1EB, two inks, blue #0060A8 and pink #FF48B0, navy #0B2A57 where
+   the two overprint. Blue ink as body text is 5.7:1 on the paper; --text
+   takes a deeper pull of the same blue to clear 7:1, and #0060A8 itself stays
+   the accent (rules, stamp, SEND). Your line is a light pink tint (full
+   #FF48B0 under body text is 2.7:1). Correction is the pink ink; suggestion
+   the blue-over-pink overprint purple.
+
+   Only the colour tokens live here for now; the type, borders and
+   ornament come with the theme's own pass. Every rule in this file sits
+   under :root[data-theme="riso"] (tests/test_themes_css.py checks). */
+:root[data-theme="riso"] {
+  color-scheme: light;
+  --bg: #f4f1eb;                   /* mockup paper */
+  --surface: #ffffff;              /* 1.13:1 on --bg */
+  --surface-sunken: #eae5db;
+  --line: #0060a8;                 /* mockup 2px rules */
+  --text: #004a85;                 /* 8.04:1 on --bg, 9.06:1 on --surface; mockup blue ink, deeper */
+  --text-dim: #2f5f8f;             /* 5.91:1 on --bg */
+  --text-faint: #7f9bb8;
+  --accent: #0060a8;               /* mockup blue ink */
+  --accent-soft: #ffb8df;          /* mockup pink, as a tint */
+  --accent-ink: #0b2a57;           /* 8.88:1 on --accent-soft; mockup overprint navy */
+  --on-accent: #f4f1eb;            /* 5.75:1 on --accent; mockup FIXED! stamp */
+  --correct: #ff48b0;              /* mockup pink ink */
+  --correct-bg: #ffe3f2;
+  --correct-ink: #8a0f55;          /* 7.68:1 on --correct-bg */
+  --suggest: #7a4fb5;
+  --suggest-bg: #ece4f6;
+  --suggest-ink: #43256e;          /* 9.83:1 on --suggest-bg */
+  --warn-bg: rgba(180, 120, 20, .16);
+  --warn-ink: #6a430c;             /* 6.50:1 on --warn-bg over --bg */
+  --shadow: 0 1px 3px rgba(0, 96, 168, .12);
+  --shadow-lift: 4px 3px 0 #0060a8; /* mockup mic */
+}

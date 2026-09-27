@@ -1,0 +1,36 @@
+/* 옛 맥 (retro-os) -- brightness fixed: 밝게.
+
+   1-bit desktop. Colours from the mockup (retro-themes-mockups/retro-os.html):
+   the checkerboard averages #9A9A9A (its #8C8C8C/#A6A6A6 pattern is
+   decoration), windows #FFF with #000 frames and 3px #000 shadows, your
+   line inverted to black. The accent is the black. The mockup is colourless;
+   correction and suggestion get the smallest colour that keeps them apart --
+   a dark red and a dark green, on barely tinted grounds.
+
+   Only the colour tokens live here for now; the type, borders and
+   ornament come with the theme's own pass. Every rule in this file sits
+   under :root[data-theme="retro-os"] (tests/test_themes_css.py checks). */
+:root[data-theme="retro-os"] {
+  color-scheme: light;
+  --bg: #9a9a9a;                   /* mockup desktop, averaged */
+  --surface: #ffffff;              /* 2.81:1 on --bg; mockup windows */
+  --surface-sunken: #eeeeee;
+  --line: #000000;                 /* mockup frames */
+  --text: #000000;                 /* 7.46:1 on --bg, 21.00:1 on --surface; mockup ink */
+  --text-dim: #262626;             /* 5.38:1 on --bg; on the grey desktop, 4.5:1 needs near-black */
+  --text-faint: #555555;
+  --accent: #000000;               /* mockup your line / Record */
+  --accent-soft: #d4d4d4;
+  --accent-ink: #000000;           /* 14.17:1 on --accent-soft */
+  --on-accent: #ffffff;            /* 21.00:1 on --accent; mockup your line */
+  --correct: #a00000;
+  --correct-bg: #f3e1e1;
+  --correct-ink: #5c0000;          /* 11.46:1 on --correct-bg */
+  --suggest: #006b00;
+  --suggest-bg: #e1efe1;
+  --suggest-ink: #003300;          /* 11.97:1 on --suggest-bg */
+  --warn-bg: rgba(255, 255, 255, .85);
+  --warn-ink: #000000;             /* 18.40:1 on --warn-bg over --bg */
+  --shadow: 2px 2px 0 #000000;     /* mockup dialog */
+  --shadow-lift: 3px 3px 0 #000000; /* mockup windows */
+}

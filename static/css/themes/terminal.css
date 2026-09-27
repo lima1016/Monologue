@@ -1,0 +1,35 @@
+/* 터미널 (terminal) -- brightness fixed: 어둡게.
+
+   CRT terminal. Colours from the mockup (retro-themes-mockups/terminal.html):
+   black #070B07, phosphor green #9CFF8F, dim green #4F8A4A, rules #2E5A2A,
+   input well #0C140C (lifted to #111C11 so cards clear 1.08:1 on the page),
+   '-' lines #FF6B6B, '+' lines #B6FFAA, '//' comments amber #FFB000.
+   Suggestion takes the amber: the '+' green is the accent's own hue.
+
+   Only the colour tokens live here for now; the type, borders and
+   ornament come with the theme's own pass. Every rule in this file sits
+   under :root[data-theme="terminal"] (tests/test_themes_css.py checks). */
+:root[data-theme="terminal"] {
+  color-scheme: dark;
+  --bg: #070b07;                   /* mockup screen */
+  --surface: #111c11;              /* 1.13:1 on --bg; mockup input #0C140C, lifted */
+  --surface-sunken: #0b120b;
+  --line: #2e5a2a;                 /* mockup rules */
+  --text: #9cff8f;                 /* 16.15:1 on --bg, 14.29:1 on --surface; mockup phosphor */
+  --text-dim: #4f8a4a;             /* 4.78:1 on --bg; mockup prompts / status */
+  --text-faint: #3f6e3b;
+  --accent: #9cff8f;               /* mockup REC button */
+  --accent-soft: #12301a;
+  --accent-ink: #b6ffaa;           /* 12.21:1 on --accent-soft; mockup '+' line */
+  --on-accent: #070b07;            /* 16.15:1 on --accent; mockup REC label */
+  --correct: #ff6b6b;              /* mockup '-' line */
+  --correct-bg: #2a0e0e;
+  --correct-ink: #ff6b6b;          /* 6.48:1 on --correct-bg; mockup '-' line */
+  --suggest: #ffb000;              /* mockup '//' comment */
+  --suggest-bg: #2a1f05;
+  --suggest-ink: #ffb000;          /* 8.84:1 on --suggest-bg; mockup '//' comment */
+  --warn-bg: rgba(255, 176, 0, .14);
+  --warn-ink: #ffd066;             /* 10.88:1 on --warn-bg over --bg; mockup link hover */
+  --shadow: 0 0 6px rgba(124, 255, 107, .18); /* mockup glow */
+  --shadow-lift: 0 0 14px rgba(124, 255, 107, .45); /* mockup glow */
+}

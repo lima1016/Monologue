@@ -1,0 +1,37 @@
+/* 에어로 (y2k) -- brightness fixed: 밝게.
+
+   Frutiger Aero. Colours from the mockup (retro-themes-mockups/y2k.html):
+   the sky gradient #3FB6F5 -> #DDF6FF is decoration, so the ground is a
+   solid sky from its middle; ink #0B3556, glossy blue from the SEND capsule
+   (its bottom stop #0E7AC0 -- white clears 4.5:1 there, not on #1C9BE6),
+   label blue #0A7FC7, and the correction is the mockup's green bubble
+   (#DDFBCB-ish ground, #134D1F ink, #1FA045 orb). Suggestion is a sunset
+   orange the mockup doesn't draw, far from blue and green.
+
+   Only the colour tokens live here for now; the type, borders and
+   ornament come with the theme's own pass. Every rule in this file sits
+   under :root[data-theme="y2k"] (tests/test_themes_css.py checks). */
+:root[data-theme="y2k"] {
+  color-scheme: light;
+  --bg: #c8ecfc;                   /* mockup gradient, mid-sky */
+  --surface: #f2fbff;              /* 1.19:1 on --bg; mockup glass panels, opaque */
+  --surface-sunken: #e2f5fe;
+  --line: #a9d3ea;
+  --text: #0b3556;                 /* 10.17:1 on --bg, 12.07:1 on --surface; mockup ink */
+  --text-dim: #2b5677;             /* 6.24:1 on --bg */
+  --text-faint: #6a8ca5;
+  --accent: #0e7ac0;               /* mockup SEND bottom stop */
+  --accent-soft: #d6f0ff;
+  --accent-ink: #0a5e96;           /* 5.82:1 on --accent-soft */
+  --on-accent: #ffffff;            /* 4.60:1 on --accent; mockup SEND label */
+  --correct: #1fa045;              /* mockup correction orb */
+  --correct-bg: #ddfbcb;           /* mockup correction bubble */
+  --correct-ink: #134d1f;          /* 8.88:1 on --correct-bg; mockup correction ink */
+  --suggest: #e58a1f;
+  --suggest-bg: #fff0dc;
+  --suggest-ink: #7a4200;          /* 7.19:1 on --suggest-bg */
+  --warn-bg: rgba(180, 120, 20, .16);
+  --warn-ink: #6a430c;             /* 5.91:1 on --warn-bg over --bg */
+  --shadow: 0 6px 16px rgba(0, 80, 160, .18); /* mockup bubbles */
+  --shadow-lift: 0 4px 10px rgba(0, 80, 160, .30); /* mockup SEND */
+}

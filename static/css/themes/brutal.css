@@ -1,0 +1,36 @@
+/* 브루탈 (brutal) -- brightness fixed: 밝게.
+
+   Neo-brutalism. Colours from the mockup (retro-themes-mockups/brutal.html):
+   yellow #FFDD55 ground, white cards, #111 for every border, the mic and
+   the hard shadows, pink #FF7AB6 for your line, lime #B9F28C for the
+   correction. The accent is the black: the mockup's pressable things (mic,
+   SEND) are black-and-white, and pink is already "you". Suggestion is a sky
+   blue the mockup doesn't draw, apart from both.
+
+   Only the colour tokens live here for now; the type, borders and
+   ornament come with the theme's own pass. Every rule in this file sits
+   under :root[data-theme="brutal"] (tests/test_themes_css.py checks). */
+:root[data-theme="brutal"] {
+  color-scheme: light;
+  --bg: #ffdd55;                   /* mockup ground */
+  --surface: #ffffff;              /* 1.34:1 on --bg; mockup cards */
+  --surface-sunken: #ffeb99;
+  --line: #111111;                 /* mockup 3px borders */
+  --text: #111111;                 /* 14.14:1 on --bg, 18.88:1 on --surface; mockup ink */
+  --text-dim: #4a4a4a;             /* 6.64:1 on --bg */
+  --text-faint: #6b6b6b;
+  --accent: #111111;               /* mockup mic */
+  --accent-soft: #ff7ab6;          /* mockup your bubble */
+  --accent-ink: #111111;           /* 7.83:1 on --accent-soft */
+  --on-accent: #ffdd55;            /* 14.14:1 on --accent; mockup mic glyph */
+  --correct: #b9f28c;              /* mockup BETTER box */
+  --correct-bg: #b9f28c;           /* mockup BETTER box */
+  --correct-ink: #111111;          /* 14.52:1 on --correct-bg; mockup ink */
+  --suggest: #7ac7ff;
+  --suggest-bg: #bfe4ff;
+  --suggest-ink: #111111;          /* 14.17:1 on --suggest-bg */
+  --warn-bg: rgba(17, 17, 17, .10);
+  --warn-ink: #111111;             /* 11.54:1 on --warn-bg over --bg */
+  --shadow: 3px 3px 0 #111111;     /* mockup TURN badge */
+  --shadow-lift: 5px 5px 0 #ff7ab6; /* mockup mic */
+}

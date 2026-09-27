@@ -1,0 +1,36 @@
+/* 픽셀 (pixel) -- brightness fixed: 어둡게.
+
+   8-bit RPG. The mockup's palette (retro-themes-mockups/pixel.html, the
+   Sweetie-16 set spec §1 lists): ground #1A1C2C, panel #29366F, your line
+   #3B5DC9, blue #41A6F6, cyan #73EFF7, TIP yellow #FFCD75, green #A7F070,
+   orange #EF7D57, grey-blues #94B0C2 / #566C86 / #333C57. Correction is the
+   TIP box's yellow, suggestion the XP-bar green, warnings the host tag's
+   orange.
+
+   Only the colour tokens live here for now; the type, borders and
+   ornament come with the theme's own pass. Every rule in this file sits
+   under :root[data-theme="pixel"] (tests/test_themes_css.py checks). */
+:root[data-theme="pixel"] {
+  color-scheme: dark;
+  --bg: #1a1c2c;                   /* mockup ground */
+  --surface: #29366f;              /* 1.49:1 on --bg; mockup stage card */
+  --surface-sunken: #333c57;       /* mockup empty XP cells */
+  --line: #566c86;                 /* mockup input border */
+  --text: #f4f4f4;                 /* 15.32:1 on --bg, 10.31:1 on --surface; mockup text / frames */
+  --text-dim: #94b0c2;             /* 7.42:1 on --bg; mockup QUEST line */
+  --text-faint: #73839a;
+  --accent: #41a6f6;               /* mockup YOU tag / SEND */
+  --accent-soft: #3b5dc9;          /* mockup your bubble */
+  --accent-ink: #ffffff;           /* 5.84:1 on --accent-soft */
+  --on-accent: #1a1c2c;            /* 6.43:1 on --accent; mockup SEND label */
+  --correct: #ffcd75;              /* mockup TIP! box */
+  --correct-bg: #3a3224;
+  --correct-ink: #ffcd75;          /* 8.57:1 on --correct-bg; mockup TIP! box */
+  --suggest: #a7f070;              /* mockup XP bar */
+  --suggest-bg: #1f3a2a;
+  --suggest-ink: #a7f070;          /* 9.04:1 on --suggest-bg; mockup XP bar */
+  --warn-bg: rgba(239, 125, 87, .16); /* mockup HOST tag */
+  --warn-ink: #f7a58a;             /* 6.72:1 on --warn-bg over --bg */
+  --shadow: 0 2px 0 rgba(0, 0, 0, .40);
+  --shadow-lift: 0 4px 0 rgba(0, 0, 0, .45);
+}

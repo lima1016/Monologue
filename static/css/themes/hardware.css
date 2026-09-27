@@ -1,0 +1,36 @@
+/* 녹음기 (hardware) -- brightness fixed: 밝게.
+
+   Cassette recorder / instrument panel. Colours from the mockup
+   (docs/superpowers/specs/retro-themes-mockups/hardware.html): panel grey
+   #E3E2DD, cards #F2F2EF, 1px #141414 rules, orange #FF4F12 for REC and
+   emphasis only. Correction is the mockup's black box -- its hue here is the
+   ink; the orange stays the accent's. The mockup has no suggestion colour:
+   a dark instrument-LED green, kept well apart from the orange.
+
+   Only the colour tokens live here for now; the type, borders and
+   ornament come with the theme's own pass. Every rule in this file sits
+   under :root[data-theme="hardware"] (tests/test_themes_css.py checks). */
+:root[data-theme="hardware"] {
+  color-scheme: light;
+  --bg: #e3e2dd;                   /* mockup page panel */
+  --surface: #f2f2ef;              /* 1.16:1 on --bg; mockup cards / tape log */
+  --surface-sunken: #d8d7d1;
+  --line: #141414;                 /* mockup 1px rules */
+  --text: #141414;                 /* 14.20:1 on --bg, 16.42:1 on --surface; mockup ink */
+  --text-dim: #55554f;             /* 5.78:1 on --bg; mockup #6B6B66 darkened to clear 4.5:1 */
+  --text-faint: #8a8a85;           /* mockup TURN label */
+  --accent: #ff4f12;               /* mockup REC orange */
+  --accent-soft: #ffe0d1;
+  --accent-ink: #9c2e07;           /* 6.00:1 on --accent-soft; mockup hover #C73A08, darkened for text */
+  --on-accent: #141414;            /* 5.60:1 on --accent; white on #FF4F12 is only 3.3:1, so the panel ink */
+  --correct: #141414;              /* mockup correction box */
+  --correct-bg: #f2f2ef;
+  --correct-ink: #9c2e07;          /* 6.67:1 on --correct-bg */
+  --suggest: #2e7d4f;
+  --suggest-bg: #dce7dc;
+  --suggest-ink: #1d5233;          /* 7.16:1 on --suggest-bg */
+  --warn-bg: rgba(180, 120, 20, .16);
+  --warn-ink: #6a430c;             /* 5.74:1 on --warn-bg over --bg */
+  --shadow: 0 1px 2px rgba(20, 20, 20, .12);
+  --shadow-lift: 0 4px 14px rgba(255, 79, 18, .30);
+}
