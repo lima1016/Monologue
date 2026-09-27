@@ -7,9 +7,13 @@
    ink; the orange stays the accent's. The mockup has no suggestion colour:
    a dark instrument-LED green, kept well apart from the orange.
 
-   Only the colour tokens live here for now; the type, borders and
-   ornament come with the theme's own pass. Every rule in this file sits
-   under :root[data-theme="hardware"] (tests/test_themes_css.py checks). */
+   The colour tokens come first; the type, radii and ornament follow, with
+   the conversation screen (the one the mockup draws) as the centrepiece.
+   Every rule in this file sits under :root[data-theme="hardware"]
+   (tests/test_themes_css.py checks) -- and always under the full
+   `:root[data-theme]` prefix, because this file loads before components.css:
+   a rule here only beats components.css's rule for the same element by
+   being more specific, never by coming later. */
 :root[data-theme="hardware"] {
   color-scheme: light;
   --bg: #e3e2dd;                   /* mockup page panel */
@@ -31,6 +35,317 @@
   --suggest-ink: #1d5233;          /* 7.16:1 on --suggest-bg */
   --warn-bg: rgba(180, 120, 20, .16);
   --warn-ink: #6a430c;             /* 5.74:1 on --warn-bg over --bg */
-  --shadow: 0 1px 2px rgba(20, 20, 20, .12);
-  --shadow-lift: 0 4px 14px rgba(255, 79, 18, .30);
+  /* No soft shadows anywhere: the mockup separates things with 1px #141414
+     rules only. */
+  --shadow: none;
+  --shadow-lift: none;
+}
+
+/* ---------- type, borders, radii ----------
+   Doto (dot matrix) carries the logo word and the big numbers; it has no
+   Hangul, so a Korean title falls through to Pretendard. IBM Plex Mono is the
+   panel's label face (served at 400/500 only -- the mockup's 600 on REC is
+   500 here). Everything is square except the round REC button. */
+:root[data-theme="hardware"] {
+  --font-sans: Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: Doto, Pretendard, sans-serif;
+  --font-mono: "IBM Plex Mono", Pretendard, monospace;
+  --border-w: 1px;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+  --shadow-hard: none;
+  --label-case: uppercase;
+  --label-spacing: 1.5px;
+  /* The tape log's index column (the mockup's timestamp column, 54px). */
+  --tape-gutter: 54px;
+  /* The mockup's hairline between tape-log rows: lighter than the panel
+     rules, so the log reads as one strip rather than a stack of boxes. */
+  --tape-rule: #c9c8c2;
+}
+
+/* ---------- header: the model name in dot matrix ----------
+   30px against the 설정 button's ~41px row, so the header (and the toast
+   placed under it by that height) does not grow. */
+:root[data-theme="hardware"] h1 {
+  font-size: 30px; font-weight: 900; line-height: 1;
+  letter-spacing: 1px; text-transform: uppercase;
+}
+@media (max-width: 480px) {
+  :root[data-theme="hardware"] h1 { font-size: 22px; }
+}
+
+/* ---------- labels: uppercase mono, wide tracking ----------
+   :where() keeps this at a plain `.label` plus the theme, so a screen's own
+   label colour (.today-card .label and the like) still wins. --text-dim, not
+   --text-faint: faint is 3.2:1 on the card grey. */
+:root[data-theme="hardware"] :where(.label) {
+  font-family: var(--font-mono); font-weight: 500;
+  text-transform: var(--label-case); letter-spacing: var(--label-spacing);
+  color: var(--text-dim);
+}
+:root[data-theme="hardware"] .tabs button,
+:root[data-theme="hardware"] .seg button,
+:root[data-theme="hardware"] .mypage-tabs [role="tab"] {
+  font-family: var(--font-mono); letter-spacing: 1px;
+}
+/* The pressed key: with no shadows to raise a white tab, the chosen one is a
+   black key with light print. */
+:root[data-theme="hardware"] .tabs,
+:root[data-theme="hardware"] .seg { box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="hardware"] .tabs button.on,
+:root[data-theme="hardware"] .seg button.on { background: var(--text); color: var(--surface); }
+:root[data-theme="hardware"] .theme-card.on,
+:root[data-theme="hardware"] .question-card.on { box-shadow: inset 0 0 0 2px var(--text); }
+
+/* ---------- buttons ----------
+   Primary is the mockup's SEND: #141414 with panel-light print (16.42:1).
+   Hover lights it rust (--accent-ink, 6.67:1 with the same print) and a press
+   turns the print REC orange on black (5.60:1); tests/test_themes_css.py
+   measures all three. The default hover here (--on-accent on --accent-ink)
+   was 2.46:1. #btn-send is the mockup's SEND itself, so it wears this too.
+   The hover/press rules repeat the components.css hover's own
+   `:hover:not(:disabled)`, which the plain rule above them would tie with and
+   lose to on order. */
+:root[data-theme="hardware"] button.primary,
+:root[data-theme="hardware"] #btn-send {
+  background: var(--text); color: var(--surface); border-color: var(--text);
+}
+:root[data-theme="hardware"] button.primary:hover:not(:disabled),
+:root[data-theme="hardware"] #btn-send:hover:not(:disabled) {
+  background: var(--accent-ink); color: var(--surface); border-color: var(--accent-ink);
+}
+:root[data-theme="hardware"] button.primary:active:not(:disabled),
+:root[data-theme="hardware"] #btn-send:active:not(:disabled) {
+  background: var(--text); color: var(--accent); border-color: var(--text);
+}
+
+/* Orange as text is 2.93:1 on the card grey. Every place the default palette
+   writes words in --accent takes the ink instead; the orange stays for marks
+   (the logo, the REC button, lamps, bars). */
+:root[data-theme="hardware"] .home-date,
+:root[data-theme="hardware"] #btn-resume,
+:root[data-theme="hardware"] #review-home-go,
+:root[data-theme="hardware"] .ghost.link,
+:root[data-theme="hardware"] .tab-n,
+:root[data-theme="hardware"] .mypage-tabs [aria-selected="true"] .tab-n { color: var(--accent-ink); }
+/* The mode tiles' icon: an orange glyph on a black key (5.60:1) rather than
+   on a peach wash (2.64:1). */
+:root[data-theme="hardware"] .mode .ic,
+:root[data-theme="hardware"] #home .modes .mode:hover .ic { background: var(--text); color: var(--accent); }
+/* The hero is framed by a panel rule like every other section; orange is not
+   a frame colour in this theme. */
+:root[data-theme="hardware"] .home-hero { border-color: var(--line); }
+
+/* ---------- big numbers in dot matrix ---------- */
+:root[data-theme="hardware"] .stat .v,
+:root[data-theme="hardware"] .state-nums .v,
+:root[data-theme="hardware"] .growth-tile .v,
+:root[data-theme="hardware"] .timed-big,
+:root[data-theme="hardware"] .lt-big,
+:root[data-theme="hardware"] .lt-cefr {
+  font-family: var(--font-display); font-weight: 900; letter-spacing: 0;
+}
+:root[data-theme="hardware"] .ring-num { font-family: var(--font-display); font-weight: 900; }
+
+/* ---------- floating things: a rule instead of a shadow ---------- */
+:root[data-theme="hardware"] .toast { border: 1px solid var(--line); }
+/* The thinking dots as matrix pixels. */
+:root[data-theme="hardware"] .thinking i { border-radius: 0; }
+
+/* ---------- conversation: the tape log ----------
+   One panel (#conversation) with a TAPE LOG strip across its top; each
+   message is a full-width row under a hairline, its speaker printed above it
+   (HOST / YOU) and a counter index (01, 02 ...) in the left gutter where the
+   mockup has timestamps. Shadowing uses the column for its own card, not the
+   log, so the panel stands down while that card is up. */
+:root[data-theme="hardware"] #conversation {
+  position: relative; counter-reset: tape;
+  background: var(--surface); border: 1px solid var(--line);
+}
+:root[data-theme="hardware"] #conversation::before {
+  content: "TAPE LOG"; display: block; pointer-events: none;
+  padding: 6px 12px; border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono); font-size: 10px; line-height: 15px; letter-spacing: 1.5px;
+  color: var(--text);
+}
+/* ● LIVE: the lamp is the REC orange (a mark), the word the ink (6.67:1). */
+:root[data-theme="hardware"] #conversation::after {
+  content: "LIVE"; position: absolute; top: 6px; right: 12px; pointer-events: none;
+  padding-left: 13px;
+  background: radial-gradient(circle, var(--accent) 3.5px, transparent 4px) left center / 8px 8px no-repeat;
+  font-family: var(--font-mono); font-size: 10px; line-height: 15px; letter-spacing: 1.5px;
+  color: var(--accent-ink);
+}
+:root[data-theme="hardware"] .conversation-col:has(> #shadow-card:not([hidden])) #conversation {
+  background: none; border: 0;
+}
+:root[data-theme="hardware"] .conversation-col:has(> #shadow-card:not([hidden])) #conversation::before,
+:root[data-theme="hardware"] .conversation-col:has(> #shadow-card:not([hidden])) #conversation::after {
+  content: none;
+}
+
+:root[data-theme="hardware"] .msg,
+:root[data-theme="hardware"] .msg.bot,
+:root[data-theme="hardware"] .msg.user {
+  position: relative; counter-increment: tape;
+  max-width: none; margin: 0; border-radius: 0; background: none;
+  padding: 10px 12px 12px var(--tape-gutter);
+  border-bottom: 1px solid var(--tape-rule);
+}
+:root[data-theme="hardware"] .msg::before {
+  display: block; margin-bottom: 3px; pointer-events: none;
+  font-family: var(--font-mono); font-size: 10px; line-height: 15px; letter-spacing: 1.5px;
+  color: var(--text);
+}
+:root[data-theme="hardware"] .msg.bot::before { content: "HOST"; }
+:root[data-theme="hardware"] .msg.user::before { content: "YOU"; }
+:root[data-theme="hardware"] .msg::after {
+  content: counter(tape, decimal-leading-zero);
+  position: absolute; left: 0; top: 0; width: var(--tape-gutter); pointer-events: none;
+  padding: 12px; box-sizing: border-box;
+  font-family: var(--font-mono); font-size: 11px; line-height: 15px;
+  color: var(--text-dim);
+}
+/* Undoable (the latest YOU row): the orange outline drawn inside the row, so
+   a full-width row does not poke out of the panel. */
+:root[data-theme="hardware"] .msg.user.undoable:hover { outline: 1px solid var(--accent); outline-offset: -1px; }
+/* The last row needs no hairline: the panel's own rule closes the log. */
+:root[data-theme="hardware"] #conversation > .msg:last-child,
+:root[data-theme="hardware"] #conversation > .chip-row:last-child { border-bottom: 0; }
+
+/* The verdict belongs to the YOU row above it, as the mockup's correction
+   sits inside its row: that row gives up its hairline and the chip row, set
+   in the same text column, carries it instead. */
+:root[data-theme="hardware"] .msg.user:has(+ .chip-row) { border-bottom: 0; padding-bottom: 8px; }
+:root[data-theme="hardware"] .chip-row {
+  max-width: none; margin: 0;
+  padding: 0 12px 12px var(--tape-gutter);
+  border-bottom: 1px solid var(--tape-rule);
+}
+/* The verdict chip: a square key with a status lamp -- green for a clean
+   take, orange on black for one to fix. */
+:root[data-theme="hardware"] .chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-mono); font-weight: 500; letter-spacing: 1px;
+  border: 1px solid var(--line); border-radius: 0;
+}
+:root[data-theme="hardware"] .chip::before {
+  content: ""; width: 8px; height: 8px; flex: none; pointer-events: none;
+}
+:root[data-theme="hardware"] .chip.ok { background: var(--surface); color: var(--suggest-ink); }
+:root[data-theme="hardware"] .chip.ok::before { background: var(--suggest); }
+:root[data-theme="hardware"] .chip.fix { background: var(--text); color: var(--surface); }
+:root[data-theme="hardware"] .chip.fix::before { background: var(--accent); }
+
+/* The correction: the mockup's black box, light print (16.42:1), and a label
+   line reading "■ CORRECTION · 교정" with the square in REC orange. The
+   alternative is its light sibling with a green lamp. */
+:root[data-theme="hardware"] .chip-block {
+  border: 0; border-radius: 0; padding: 10px 12px;
+}
+:root[data-theme="hardware"] .chip-block.corr { background: var(--text); color: var(--surface); }
+:root[data-theme="hardware"] .chip-block.sug {
+  background: var(--suggest-bg); color: var(--suggest-ink); border: 1px solid var(--line);
+}
+:root[data-theme="hardware"] .chip-block > .label {
+  display: block; margin: 0 0 6px; font-size: 10px; line-height: 15px;
+}
+:root[data-theme="hardware"] .chip-block.corr > .label { color: #b5b4ae; }  /* mockup's note grey, 8.86:1 on #141414 */
+:root[data-theme="hardware"] .chip-block.sug > .label { color: var(--suggest-ink); }
+:root[data-theme="hardware"] .chip-block > .label::before {
+  padding-left: 16px; margin-right: 6px; pointer-events: none;
+  background-position: left center; background-size: 8px 8px; background-repeat: no-repeat;
+}
+:root[data-theme="hardware"] .chip-block.corr > .label::before {
+  content: "CORRECTION ·";
+  background-image: linear-gradient(var(--accent), var(--accent));
+}
+:root[data-theme="hardware"] .chip-block.sug > .label::before {
+  content: "ALT TAKE ·";
+  background-image: linear-gradient(var(--suggest), var(--suggest));
+}
+
+/* 뭐라고 하지?: a note clipped in under the HOST row, in the text column. */
+:root[data-theme="hardware"] .suggest-card {
+  max-width: none; margin: 8px 12px 8px var(--tape-gutter);
+  border: 1px solid var(--line); border-radius: 0;
+  background: var(--suggest-bg);
+}
+:root[data-theme="hardware"] .suggest-title {
+  font-family: var(--font-mono); font-weight: 500; letter-spacing: 1px;
+}
+
+/* ---------- the goal panel: a labelled instrument panel ---------- */
+:root[data-theme="hardware"] .side-panel { background: var(--surface); padding: 0; }
+:root[data-theme="hardware"] #panel-title {
+  margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--line);
+  font-size: 10px; line-height: 15px; color: var(--text);
+}
+:root[data-theme="hardware"] #panel-body { padding: var(--space-3); }
+:root[data-theme="hardware"] #panel-body li.current {
+  background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* ---------- the deck: REC button, input level, hint, keys ----------
+   The mockup's transport panel: the round REC button on the left, the
+   INPUT LEVEL meter and the hint beside it, the type-in row across the
+   bottom. Grid placement only -- #mic-hint keeps its two-line box and
+   #btn-cancel its held place, so nothing in the dock changes height when a
+   listen starts or ends. */
+:root[data-theme="hardware"] #mic-dock {
+  display: grid; grid-template-columns: 84px minmax(0, 1fr);
+  column-gap: 16px; row-gap: 8px; align-items: start;
+  background: var(--surface); border: 1px solid var(--line);
+  padding: 14px; text-align: left;
+}
+:root[data-theme="hardware"] #btn-mic { grid-column: 1; grid-row: 1 / 4; align-self: center; }
+:root[data-theme="hardware"] #mic-hint { grid-column: 2; grid-row: 2; margin: 0; color: var(--text-dim); }
+:root[data-theme="hardware"] #btn-cancel { grid-column: 2; grid-row: 3; justify-self: start; margin: 0; }
+:root[data-theme="hardware"] #controls {
+  grid-column: 1 / -1; grid-row: 4; justify-content: flex-start; margin-top: 6px;
+}
+/* INPUT LEVEL: a static ten-segment meter -- five black, two orange, three
+   unlit, 3px apart. The top layer paints the gaps in the panel's colour over
+   the three colour zones under it; each zone edge falls on a gap. */
+:root[data-theme="hardware"] #mic-dock::before {
+  content: "INPUT LEVEL"; grid-column: 2; grid-row: 1; pointer-events: none;
+  display: block; padding-bottom: 22px;
+  font-family: var(--font-mono); font-size: 10px; line-height: 15px; letter-spacing: 1.5px;
+  color: var(--text);
+  background:
+    repeating-linear-gradient(to right, transparent 0 calc(10% - 3px), var(--surface) calc(10% - 3px) 10%)
+      left bottom / 100% 14px no-repeat,
+    linear-gradient(to right, var(--text) 0 50%, var(--accent) 50% 70%, var(--tape-rule) 70% 100%)
+      left bottom / 100% 14px no-repeat;
+}
+
+/* REC: 84px, orange, a 6px #141414 ring with a 2px panel-grey line inside it.
+   The word is the ink, not the mockup's white -- white on #FF4F12 is 3.3:1,
+   #141414 is 5.60:1. It takes the mic glyph's place (the same ::after, its
+   mask off); the button keeps its aria-label. */
+:root[data-theme="hardware"] .mic {
+  width: 84px; height: 84px; border-radius: 50%;
+  background: var(--accent); border: 6px solid var(--text);
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+:root[data-theme="hardware"] .mic::after {
+  content: "REC"; display: grid; place-items: center;
+  -webkit-mask: none; mask: none; background: none;
+  font-family: var(--font-mono); font-size: 13px; font-weight: 500; letter-spacing: 2px;
+  color: var(--on-accent); pointer-events: none;
+}
+
+/* The type-in field is the mockup's: mono, 44px tall, square. */
+:root[data-theme="hardware"] #text-input {
+  flex: 1 1 220px; max-width: none; height: 44px;
+  font-family: var(--font-mono); letter-spacing: .5px;
+}
+:root[data-theme="hardware"] #btn-send { height: 44px; letter-spacing: 1.5px; }
+
+/* A phone: a narrower index column leaves the text its room. */
+@media (max-width: 480px) {
+  :root[data-theme="hardware"] { --tape-gutter: 40px; }
+  :root[data-theme="hardware"] .msg::after { padding: 12px 8px; }
 }

@@ -5,7 +5,11 @@ CSS = (Path(__file__).resolve().parents[1] / "static" / "css")
 
 
 def _all_css():
-    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(CSS.glob("*.css")))
+    # rglob: the retro themes in css/themes/ load with the rest, so a stray
+    # animation or transform there has to meet the same rules. Sorted paths
+    # put components.css ahead of themes/, so a rule looked up by its bare
+    # selector below still finds the components.css original first.
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(CSS.rglob("*.css")))
 
 
 def test_notice_floats_instead_of_pushing_the_page():

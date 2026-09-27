@@ -363,6 +363,58 @@ def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
         assert ratio >= 4.5, f"{theme}: {ink} on {bg} is {ratio:.2f}:1"
 
 
+# The primary button in each of its states. components.css paints it
+# --on-accent on --accent, and on hover --on-accent on --accent-ink -- a pair
+# no palette rule measures, and 2.46:1 in 녹음기's colours. A retro theme that
+# restyles the button is measured on what it actually sets. The cascade is
+# modelled for these selectors only: the theme file loads before
+# components.css, so its plain `button.primary` rule ties components.css's
+# hover (0,3,1) and loses -- the hover background is the theme's only if the
+# theme writes its own `:hover:not(:disabled)` rule. Themes join the list as
+# their decoration lands.
+PRIMARY_CHECKED = ["hardware"]
+PRIMARY_STATES = {"idle": "", "hover": ":hover:not(:disabled)", "active": ":active:not(:disabled)"}
+
+
+def _primary_rule(theme, state):
+    want = f':root[data-theme="{theme}"] button.primary{PRIMARY_STATES[state]}'
+    merged = {}
+    for media, head, decls in RETRO_RULES[theme]:
+        if media is None and want in [part.strip() for part in head.split(",")]:
+            merged.update(decls)
+    return merged
+
+
+def _paint(tokens, value):
+    m = re.fullmatch(r"var\((--[\w-]+)\)", value)
+    return _c(tokens, m.group(1)) if m else _rgb(value)
+
+
+def _primary_states(theme):
+    idle = {"background": "var(--accent)", "color": "var(--on-accent)"}
+    idle.update({k: v for k, v in _primary_rule(theme, "idle").items() if k in idle})
+    hover = {"background": "var(--accent-ink)", "color": idle["color"]}
+    hover.update({k: v for k, v in _primary_rule(theme, "hover").items() if k in hover})
+    active = dict(hover)  # a press happens under the pointer: hover still applies
+    active.update({k: v for k, v in _primary_rule(theme, "active").items() if k in active})
+    return {"idle": idle, "hover": hover, "active": active}
+
+
+@pytest.mark.parametrize("theme", PRIMARY_CHECKED)
+@pytest.mark.parametrize("state", list(PRIMARY_STATES))
+def test_retro_primary_button_reads_in_every_state(theme, state):
+    t = resolve(theme, RETRO[theme])
+    paint = _primary_states(theme)[state]
+    ratio = contrast(_paint(t, paint["color"]), _paint(t, paint["background"]))
+    assert ratio >= 4.5, f"{theme}: primary {state} is {ratio:.2f}:1 ({paint})"
+
+
+def test_primary_state_model_sees_the_default_hover():
+    """The model above, on a theme that does not restyle the button, must
+    come out as components.css's own colours -- else the test can't fail."""
+    assert _primary_states("riso")["hover"] == {"background": "var(--accent-ink)", "color": "var(--on-accent)"}
+
+
 # The leak check: every selector in a theme file sits under that theme.
 
 def _selectors(css):
