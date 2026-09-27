@@ -4,13 +4,17 @@
    paper #F4F1EB, two inks, blue #0060A8 and pink #FF48B0, navy #0B2A57 where
    the two overprint. Blue ink as body text is 5.7:1 on the paper; --text
    takes a deeper pull of the same blue to clear 7:1, and #0060A8 itself stays
-   the accent (rules, stamp, SEND). Your line is a light pink tint (full
-   #FF48B0 under body text is 2.7:1). Correction is the pink ink; suggestion
-   the blue-over-pink overprint purple.
+   the accent (rules, stamp, SEND). Your line is the full pink overprinted
+   on the paper, in a navy deeper than the mockup's so it clears 4.5:1 there
+   (the blue text would be 2.7:1 on it); the pink tint (--accent-soft) is
+   for hover and the chosen tile. Correction is the pink ink; suggestion the
+   blue-over-pink overprint purple.
 
-   Only the colour tokens live here for now; the type, borders and
-   ornament come with the theme's own pass. Every rule in this file sits
-   under :root[data-theme="riso"] (tests/test_themes_css.py checks). */
+   The colour tokens come first; the type, rules and ornament follow, with
+   the conversation screen (the one the mockup draws) as the centrepiece.
+   Every rule in this file sits under :root[data-theme="riso"]
+   (tests/test_themes_css.py checks). The file loads after components.css,
+   so its rules win on order. */
 :root[data-theme="riso"] {
   color-scheme: light;
   --bg: #f4f1eb;                   /* mockup paper */
@@ -19,10 +23,10 @@
   --line: #0060a8;                 /* mockup 2px rules */
   --text: #004a85;                 /* 8.04:1 on --bg, 9.06:1 on --surface; mockup blue ink, deeper */
   --text-dim: #2f5f8f;             /* 5.91:1 on --bg */
-  --text-faint: #7f9bb8;
+  --text-faint: #43688f;           /* 5.15:1 on --bg, 4.63:1 on --surface-sunken; #7f9bb8 was 2.56:1 */
   --accent: #0060a8;               /* mockup blue ink */
   --accent-soft: #ffb8df;          /* mockup pink, as a tint */
-  --accent-ink: #0b2a57;           /* 8.88:1 on --accent-soft; mockup overprint navy */
+  --accent-ink: #061c48;           /* 10.39:1 on --accent-soft, 4.89:1 on the full pink printed on the paper; mockup overprint navy #0B2A57 (4.18:1 there), deeper */
   --on-accent: #f4f1eb;            /* 5.75:1 on --accent; mockup FIXED! stamp */
   --correct: #ff48b0;              /* mockup pink ink */
   --correct-bg: #ffe3f2;
@@ -32,6 +36,511 @@
   --suggest-ink: #43256e;          /* 9.83:1 on --suggest-bg */
   --warn-bg: rgba(180, 120, 20, .16);
   --warn-ink: #6a430c;             /* 6.50:1 on --warn-bg over --bg */
-  --shadow: 0 1px 3px rgba(0, 96, 168, .12);
+  --shadow: none;                  /* ink sits flat on paper: no soft shadows */
   --shadow-lift: 4px 3px 0 #0060a8; /* mockup mic */
 }
+
+/* ---------- type, rules, radii ----------
+   Anton and Courier Prime have no Hangul, and a stack that starts with one
+   hands Korean text its spaces and punctuation (wide gaps, a Latin "?"). So
+   Anton (--rs-poster) carries only what is Latin by construction: the logo
+   word, the figures and the English marks this file prints itself (HOST,
+   YOU, FIXED!, Press & speak). Courier Prime (--rs-type) leads only where the
+   words are the language being practised: the conversation's lines, the
+   fixed sentence, the suggested lines, what you type. Everything Korean is
+   D2Coding (the body; the typewriter's Korean cousin) or, for keys, tabs and
+   small labels, Pretendard 800. Black Han Sans sets the big Korean titles
+   only (18px and up; under that its strokes run together), with Pretendard
+   behind it for the syllables it does not draw. Both display faces come in
+   one weight: weight synthesis is off so the browser does not smear a fake
+   bold over them. Square everywhere but the mic, 2px blue rules, no soft
+   shadows: ink sits flat on the paper. */
+:root[data-theme="riso"] {
+  --font-sans: D2Coding, Pretendard, monospace;
+  --font-display: "Black Han Sans", Pretendard, sans-serif;
+  --font-mono: D2Coding, monospace;
+  --rs-poster: Anton, "Black Han Sans", Pretendard, sans-serif;
+  --rs-type: "Courier Prime", D2Coding, Pretendard, monospace;
+  --rs-keys: Pretendard, system-ui, sans-serif;
+  --rs-pink: #ff48b0;               /* mockup pink ink, full strength */
+  --rs-pink-ink: #c4007a;           /* 5.13:1 on --bg: the pink as small print (the full ink is 2.74:1) */
+  --rs-misreg: rgba(255, 72, 176, .85); /* mockup title's pink pull, off register */
+  --border-w: 2px;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+  --shadow-hard: none;
+  --label-case: uppercase;
+  --label-spacing: 1px;
+  /* The mockup's mic glyph: a heavier stroke (2.6) than the app's own. */
+  --mic-glyph: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>');
+  font-synthesis-weight: none;
+}
+
+/* ---------- the page: halftone dots in the corner ----------
+   The mockup's big dotted circle: pink dots 1.4px across on a 7px grid, 300px
+   wide, hanging off the right edge 70px down. A fixed layer behind
+   everything (a fixed box does not widen the page, so no sideways scroll on
+   a phone). Cards, slips and keys are paper-filled, so running text never
+   sits on the dots; only the big titles and the pink print overlap them. */
+:root[data-theme="riso"] body::before {
+  content: ""; position: fixed; z-index: -1; pointer-events: none;
+  width: 300px; height: 300px; right: -90px; top: 70px; border-radius: 50%;
+  background-image: radial-gradient(var(--rs-pink) 1.4px, transparent 1.6px);
+  background-size: 7px 7px; opacity: .8;
+}
+
+/* ---------- header: MONOLOGUE, printed twice ----------
+   The word in Anton capitals with the pink pull 3px off register; the
+   waveform mark in the blue with its own pink ghost. A 2px rule under. */
+:root[data-theme="riso"] header { border-bottom: 2px solid var(--line); }
+:root[data-theme="riso"] h1 {
+  font-family: var(--rs-poster); font-size: 28px; font-weight: 400; line-height: 1;
+  letter-spacing: 1px; text-transform: uppercase;
+  text-shadow: 3px 2px 0 var(--rs-misreg);
+}
+:root[data-theme="riso"] .brand { gap: 10px; color: var(--text); }
+:root[data-theme="riso"] .brand-mark {
+  width: 26px; height: 26px; color: var(--accent);
+  filter: drop-shadow(2px 2px 0 var(--rs-misreg));
+}
+/* The toast sits under the header by arithmetic (components.css): the 설정
+   key's border is 2px a side here, not 1px (+2px), and the rule 2px (+1px). */
+:root[data-theme="riso"] .toast {
+  top: calc(var(--space-4) * 2 + var(--space-2) * 2 + var(--text-base) * 1.55 + 4px + 2px + var(--space-2));
+}
+@media (max-width: 480px) {
+  :root[data-theme="riso"] h1 { font-size: 22px; }
+  :root[data-theme="riso"] .brand { gap: 8px; }
+  :root[data-theme="riso"] .brand-mark { width: 22px; height: 22px; }
+  :root[data-theme="riso"] .status button { padding-left: 10px; padding-right: 10px; }
+}
+
+/* ---------- titles, labels ----------
+   Titles in the blue ink rather than the default's dim, at normal tracking.
+   The ones set at 18px or more take Black Han Sans with the pink pull off
+   register (21-34px here); a plain h2 is a 15-17px section heading and
+   stays Pretendard 800, as does the 17px report-wait title. The app's
+   labels are Korean: bold ink, no capitals, no tracking. */
+:root[data-theme="riso"] h2,
+:root[data-theme="riso"] .report-wait-title {
+  font-family: var(--rs-keys); font-weight: 800; letter-spacing: normal; color: var(--text);
+}
+:root[data-theme="riso"] #home-greeting,
+:root[data-theme="riso"] .mypage-head h2,
+:root[data-theme="riso"] .today-title,
+:root[data-theme="riso"] .mode .n,
+:root[data-theme="riso"] #report-headline,
+:root[data-theme="riso"] .state-level-name {
+  font-family: var(--font-display); font-weight: 800; letter-spacing: normal; color: var(--text);
+  text-shadow: 3px 2px 0 var(--rs-misreg);
+}
+/* A phone sets the mode tiles' names at 15px (components.css), under the
+   18px floor: Pretendard 800 there, too small for the offset pull. The
+   others stay 21px or more at every width. */
+@media (max-width: 480px) {
+  :root[data-theme="riso"] .mode .n { font-family: var(--rs-keys); text-shadow: none; }
+}
+:root[data-theme="riso"] .label {
+  font-family: var(--rs-keys); color: var(--text); font-weight: 800; letter-spacing: normal;
+}
+
+/* Figures in Anton: readouts that are digits, a clock, "3일", "85%". The
+   growth tiles' unit (<small>) is Korean and goes back to Pretendard. */
+:root[data-theme="riso"] .stat .v,
+:root[data-theme="riso"] .state-nums .v,
+:root[data-theme="riso"] .growth-tile .v,
+:root[data-theme="riso"] .timed-big,
+:root[data-theme="riso"] .lt-big,
+:root[data-theme="riso"] .ring-num {
+  font-family: var(--rs-poster); font-weight: 400; letter-spacing: .5px;
+}
+:root[data-theme="riso"] .growth-tile .v small { font-family: var(--rs-keys); font-weight: 700; }
+
+/* ---------- cards: paper, a 2px blue rule, flat ----------
+   Nothing is white card stock here: every box is the paper with a line
+   printed round it, as the mockup's slips are. The two that float over the
+   page (the toast, dialogs) keep the mic's blue offset, 4px 3px
+   (--shadow-lift), so they read as laid on top. */
+:root[data-theme="riso"] .panel,
+:root[data-theme="riso"] .home-hero,
+:root[data-theme="riso"] .report-card,
+:root[data-theme="riso"] .lt-card,
+:root[data-theme="riso"] .timed-card,
+:root[data-theme="riso"] .shadow-card,
+:root[data-theme="riso"] .report-wait-card,
+:root[data-theme="riso"] .growth-block,
+:root[data-theme="riso"] .level-strip,
+:root[data-theme="riso"] .review-card,
+:root[data-theme="riso"] .growth-tile,
+:root[data-theme="riso"] .resume-box,
+:root[data-theme="riso"] .coach,
+:root[data-theme="riso"] .growth-tip,
+:root[data-theme="riso"] .toast,
+:root[data-theme="riso"] dialog {
+  background: var(--bg); color: var(--text);
+  border: 2px solid var(--line); border-radius: 0; box-shadow: none;
+}
+:root[data-theme="riso"] .toast,
+:root[data-theme="riso"] dialog { box-shadow: var(--shadow-lift); }
+/* Below 900px the hero lets go of its cards and the recommendation wears
+   the rule itself. */
+@media (max-width: 900px) {
+  :root[data-theme="riso"] #today-card { border: 2px solid var(--line); }
+}
+:root[data-theme="riso"] .home-target,
+:root[data-theme="riso"] .recommend { border: 2px solid var(--line); }
+:root[data-theme="riso"] .fix-row { border-bottom: 2px solid var(--line); }
+
+/* ---------- keys ----------
+   Every ordinary button is the mockup's SEND: the paper, a 2px blue rule,
+   the blue, square. Its label is Pretendard 800 (the labels are Korean:
+   Anton has no Hangul and Black Han Sans smears at a key's 15px). Pointing
+   at one lays the pink tint under it (ink 5.68:1). Link-like, grouped and
+   tile buttons are left out here and styled below; the exclusions sit
+   inside :where(), so the rule stays at (0,2,1). */
+:root[data-theme="riso"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)) {
+  background: var(--bg); color: var(--text); border: 2px solid var(--line);
+  font-family: var(--rs-keys); font-weight: 800;
+}
+:root[data-theme="riso"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)):hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+/* 삭제 keys keep their correction pink (ink 7.68:1). */
+:root[data-theme="riso"] button.danger,
+:root[data-theme="riso"] button.danger:hover:not(:disabled) {
+  background: var(--correct-bg); color: var(--correct-ink); border-color: var(--correct-ink);
+}
+
+/* Primary is the FIXED! stamp's colours: the paper printed out of the blue
+   (5.75:1), and under the pointer and pressed the deeper navy
+   (components.css's own hover, 16.3:1). This rule sets neither colour, only
+   the blue rule and the pink pull off register behind the key -- the misprint
+   the titles carry. tests/test_themes_css.py measures all three states. */
+:root[data-theme="riso"] button.primary {
+  border-color: var(--accent); box-shadow: 3px 2px 0 var(--rs-misreg);
+}
+:root[data-theme="riso"] button.primary:hover:not(:disabled) { border-color: var(--accent-ink); }
+:root[data-theme="riso"] button.primary:focus-visible { outline-offset: 4px; }
+
+/* Link-like words: the pink tint under the pointer. */
+:root[data-theme="riso"] #btn-resume:hover,
+:root[data-theme="riso"] #review-home-go:hover { background: var(--accent-soft); color: var(--accent-ink); }
+:root[data-theme="riso"] button.meaning { font-family: var(--rs-keys); }
+:root[data-theme="riso"] button.meaning:hover { color: var(--accent-ink); text-decoration: underline; }
+
+/* ---------- tiles you pick from ----------
+   Paper blocks in the 2px rule; pointing at one lays the pink tint, the
+   chosen one keeps it, with every line on it in the navy (10.39:1; the dim
+   and faint blues are 4.18:1 and 3.64:1 on the pink). */
+:root[data-theme="riso"] .mode,
+:root[data-theme="riso"] .theme-card,
+:root[data-theme="riso"] .question-card,
+:root[data-theme="riso"] .recent-theme {
+  background: var(--bg); color: var(--text); border: 2px solid var(--line); border-radius: 0;
+  box-shadow: none;
+}
+:root[data-theme="riso"] .theme-card:hover:not(:disabled):not(.on),
+:root[data-theme="riso"] .question-card:hover:not(:disabled):not(.on),
+:root[data-theme="riso"] .recent-theme:hover:not(:disabled),
+:root[data-theme="riso"] #home .modes .mode:hover { background: var(--accent-soft); border-color: var(--line); }
+:root[data-theme="riso"] .theme-card:hover:not(:disabled):not(.on) *,
+:root[data-theme="riso"] .question-card:hover:not(:disabled):not(.on) *,
+:root[data-theme="riso"] .recent-theme:hover:not(:disabled) *,
+:root[data-theme="riso"] #home .modes .mode:hover .d,
+:root[data-theme="riso"] #home .modes .mode:hover .m,
+:root[data-theme="riso"] #home .modes .mode:hover .m b { color: var(--accent-ink); }
+:root[data-theme="riso"] .theme-card.on,
+:root[data-theme="riso"] .question-card.on { background: var(--accent-soft); box-shadow: none; }
+:root[data-theme="riso"] .theme-card.on,
+:root[data-theme="riso"] .theme-card.on .s,
+:root[data-theme="riso"] .question-card.on .m,
+:root[data-theme="riso"] .question-card.on .h { color: var(--accent-ink); }
+/* The mode icon: a round blue ink disc, its glyph in the paper (5.75:1). */
+:root[data-theme="riso"] .mode .ic,
+:root[data-theme="riso"] #home .modes .mode:hover .ic {
+  background: var(--accent); color: var(--on-accent); border-radius: 50%;
+}
+
+/* ---------- tabs and segments: a ruled strip, the chosen one inked ----------
+   The paper printed out of the blue (5.75:1); the focus ring on the inked
+   one is the pink, so it still shows. */
+:root[data-theme="riso"] .tabs,
+:root[data-theme="riso"] .seg {
+  background: var(--bg); border: 2px solid var(--line); padding: 0; gap: 0;
+}
+:root[data-theme="riso"] .tabs button,
+:root[data-theme="riso"] .seg button { color: var(--text); font-family: var(--rs-keys); font-weight: 800; }
+:root[data-theme="riso"] .tabs button:hover:not(.on),
+:root[data-theme="riso"] .seg button:hover:not(.on) { background: var(--accent-soft); }
+:root[data-theme="riso"] .tabs button.on,
+:root[data-theme="riso"] .seg button.on,
+:root[data-theme="riso"] .mypage-tabs [role="tab"][aria-selected="true"] {
+  background: var(--accent); color: var(--on-accent); box-shadow: none;
+}
+:root[data-theme="riso"] .mypage-tabs [role="tab"] { color: var(--text); font-family: var(--rs-keys); font-weight: 800; }
+:root[data-theme="riso"] .mypage-tabs [aria-selected="true"] .tab-n { color: var(--on-accent); }
+:root[data-theme="riso"] .tabs button.on:focus-visible,
+:root[data-theme="riso"] .seg button.on:focus-visible,
+:root[data-theme="riso"] .mypage-tabs [role="tab"][aria-selected="true"]:focus-visible {
+  outline-color: var(--rs-pink); outline-offset: -4px;
+}
+
+/* ---------- fields: a line to write on ----------
+   The mockup's type-in field is only its 2px blue underline on the paper.
+   Korean placeholders are set in D2Coding, not in the Latin face a field
+   may type in. */
+:root[data-theme="riso"] input[type=text],
+:root[data-theme="riso"] select,
+:root[data-theme="riso"] textarea {
+  background: transparent; color: var(--text);
+  border: 0; border-bottom: 2px solid var(--line); border-radius: 0;
+}
+:root[data-theme="riso"] input::placeholder,
+:root[data-theme="riso"] textarea::placeholder {
+  color: var(--text-faint); opacity: 1; font-family: var(--font-sans);
+}
+
+/* ---------- bars, dots ----------
+   Fills in the pink over a ruled track; the thinking dots are the blue
+   halftone's own dots, bigger. */
+:root[data-theme="riso"] .tag-bar .track {
+  height: 10px; background: var(--bg); border: 2px solid var(--line);
+}
+:root[data-theme="riso"] .tag-bar .fill,
+:root[data-theme="riso"] .lt-level-fill { background: var(--rs-pink); }
+:root[data-theme="riso"] .lt-level-track { background: var(--bg); box-shadow: inset 0 0 0 2px var(--line); }
+:root[data-theme="riso"] .ring-fill { stroke: var(--rs-pink); stroke-linecap: butt; }
+:root[data-theme="riso"] .growth-chart .series-dot { fill: var(--rs-pink); stroke: var(--line); }
+:root[data-theme="riso"] .thinking i { width: 7px; height: 7px; background: var(--accent); }
+
+/* ---------- conversation: slips ----------
+   The mockup's lines: the host's a paper slip in a 2px blue rule, max 80%,
+   on the left; yours a block of the full pink overprinting whatever it lands
+   on (multiply -- the corner's dots show through darker), max 82%, on the
+   right, in the navy (4.89:1 on the pink printed on the paper). Both 15px
+   Courier Prime at 1.4, 12px apart, the speaker printed above the words in
+   11px bold capitals tracked 1px: HOST in the pink as small print (5.13:1),
+   YOU in the navy. */
+:root[data-theme="riso"] .msg {
+  border-radius: 0; margin: 0 0 12px; padding: 10px 12px;
+  font-family: var(--rs-type); font-size: 15px; line-height: 1.4;
+}
+:root[data-theme="riso"] .msg.bot {
+  max-width: 80%; background: var(--bg); color: var(--text); border: 2px solid var(--line);
+}
+:root[data-theme="riso"] .msg.user {
+  max-width: 82%; margin-left: auto; background: var(--rs-pink); color: var(--accent-ink);
+  mix-blend-mode: multiply;
+}
+:root[data-theme="riso"] .msg::before {
+  display: block; margin-bottom: 2px; pointer-events: none;
+  font-family: var(--rs-type); font-size: 11px; font-weight: 700; line-height: 1.3;
+  letter-spacing: var(--label-spacing); text-transform: var(--label-case);
+}
+:root[data-theme="riso"] .msg.bot::before { content: "HOST"; color: var(--rs-pink-ink); }
+:root[data-theme="riso"] .msg.user::before { content: "YOU"; }
+:root[data-theme="riso"] .msg.user.undoable:hover { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+/* ▶ 내 발음 sits on the pink: a navy rule and print, the paper under the
+   pointer. */
+:root[data-theme="riso"] .msg.user .play-mine {
+  background: transparent; color: var(--accent-ink); border-color: var(--accent-ink);
+}
+:root[data-theme="riso"] .msg.user .play-mine:hover:not(:disabled) { background: var(--bg); }
+
+/* ---------- the verdict under YOU ----------
+   A clean take is a small ruled tag under the pink block, on the right; what
+   it opens keeps the default's note colours, squared. */
+:root[data-theme="riso"] .chip-row {
+  max-width: 82%; margin: 0 0 12px auto;
+  display: flex; flex-direction: column; align-items: flex-end;
+}
+:root[data-theme="riso"] .chip-detail { align-self: stretch; }
+:root[data-theme="riso"] .chip {
+  border: 2px solid var(--line); border-radius: 0; padding: 3px 10px;
+  font-family: var(--rs-keys); font-size: 12px; font-weight: 800;
+  background: var(--bg); color: var(--text);
+}
+:root[data-theme="riso"] .chip.ok:hover { background: var(--accent-soft); }
+
+/* ---------- the correction: the FIXED! card ----------
+   The mockup's card: the paper in a 2px dashed blue rule, 12px in, tipped
+   -1.5deg, with a FIXED! stamp on top in Anton 18px -- the paper printed out
+   of the blue (5.75:1), tipped a further -3deg. The verdict chip becomes the
+   stamp and the line under it ("고칠 곳 · 관사", with a + saying it opens);
+   opened, the card reads as the mockup's -- the fixed sentence in bold 15px,
+   then the explanation at 13px, then the other wording and the re-speak
+   key. The re-speak row is display: contents so the fixed sentence can
+   lead. The card is one width shut and open, so opening it never makes it
+   jump sideways; its tipped corners reach under 3px past its box, which the
+   4px right margin keeps inside the column. The tilt is part of the card's
+   fade-in too, so it never snaps from level to tipped. */
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) {
+  display: block; width: 86%; max-width: none; margin: 4px 4px 14px auto;
+  background: var(--bg); color: var(--text);
+  border: 2px dashed var(--line); padding: 12px;
+  transform: rotate(-1.5deg);
+  animation: riso-tipped-in var(--dur-fast) ease-out;
+}
+@keyframes riso-tipped-in {
+  from { opacity: 0; transform: translateY(-4px) rotate(-1.5deg); }
+  to   { opacity: 1; transform: rotate(-1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="riso"] .chip-row:has(> .chip.fix) { animation: none; }
+}
+:root[data-theme="riso"] .chip.fix {
+  display: block; width: 100%; text-align: left;
+  background: none; color: var(--text); border: 0; padding: 0;
+  font-family: var(--font-sans); font-size: 13px; font-weight: 700; line-height: 1.45;
+}
+:root[data-theme="riso"] .chip.fix::before {
+  content: "FIXED!"; display: block; width: fit-content; margin: 0 0 8px; pointer-events: none;
+  padding: 0 8px; background: var(--accent); color: var(--on-accent);
+  font-family: var(--rs-poster); font-size: 18px; font-weight: 400; line-height: 1.35;
+  letter-spacing: 1px; transform: rotate(-3deg);
+}
+:root[data-theme="riso"] .chip.fix::after { content: " +"; white-space: pre; pointer-events: none; }
+:root[data-theme="riso"] .chip.fix[aria-expanded="true"]::after { content: " \2212"; }
+:root[data-theme="riso"] .chip.fix:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:root[data-theme="riso"] .chip.fix:focus-visible { outline-offset: 4px; }
+
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .chip-detail-inner {
+  display: flex; flex-direction: column; gap: 6px;
+}
+/* A 2px spacer, so whatever leads the opened card sits 8px under the chip
+   line whichever block it is. */
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .chip-detail-inner::before {
+  content: ""; height: 2px; order: 0; pointer-events: none;
+}
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .chip-detail-inner > * { margin-top: 0; }
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .respeak-row { display: contents; }
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .respeak-target {
+  order: 1; padding: 0; font-family: var(--rs-type); font-size: 15px; font-weight: 700; line-height: 1.4;
+}
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .chip-block {
+  margin: 0; padding: 0; border: 0; background: none; color: var(--text);
+  font-size: 13px; line-height: 1.45;
+}
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .chip-block > .label { color: var(--rs-pink-ink); }
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .chip-block.corr { order: 2; }
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .chip-block.sug { order: 3; }
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .respeak {
+  order: 4; align-self: flex-start; margin: 4px 0 0;
+}
+/* The opened part clips (overflow: hidden, so it can shut to nothing): a
+   focused key's ring is drawn inside its rule rather than cut off. */
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .respeak:focus-visible { outline-offset: -5px; }
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .respeak-result,
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .respeak-result.good,
+:root[data-theme="riso"] .chip-row:has(> .chip.fix) .respeak-result.bad {
+  order: 5; margin: 0; font-weight: 700;
+}
+
+/* 뭐라고 하지?: the blue-over-pink purple, under the host's slip on the
+   left; its lines in Courier Prime like the conversation's. */
+:root[data-theme="riso"] .suggest-card {
+  max-width: 80%; margin: 0 auto 12px 0;
+  border: 2px solid var(--suggest); border-radius: 0;
+  background: var(--suggest-bg); padding: 10px 12px;
+}
+:root[data-theme="riso"] .suggest-title { font-family: var(--rs-keys); font-weight: 800; }
+:root[data-theme="riso"] .suggest-line { font-family: var(--rs-type); font-size: 15px; }
+
+/* ---------- the goal panel: the poster title ----------
+   No box: the panel's title (목표, 대본, 쉐도잉) is printed straight on the
+   paper like the mockup's WINDOW TABLE -- Black Han Sans at 48px with the
+   pink pull 4px 3px off register, overprinting the corner's dots
+   (multiply). Under it the goal in bold 14px, as the mockup's line under
+   its title, on the paper so the dots stay out from under the words. */
+:root[data-theme="riso"] .side-panel {
+  background: transparent; border: 0; border-radius: 0; padding: 0 0 8px;
+  font-size: 14px;
+}
+:root[data-theme="riso"] #panel-title {
+  margin: 0 0 10px; font-family: var(--font-display); font-size: 48px; font-weight: 800;
+  line-height: .98; color: var(--text); letter-spacing: normal;
+  text-shadow: 4px 3px 0 var(--rs-misreg); mix-blend-mode: multiply;
+}
+:root[data-theme="riso"] #panel-body { background: var(--bg); color: var(--text); }
+:root[data-theme="riso"] #panel-body:not(:has(li)) { font-weight: 700; line-height: 1.45; }
+:root[data-theme="riso"] #panel-body li.current {
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 700;
+}
+
+/* ---------- the deck: the mic, PRESS & SPEAK, the type-in row ----------
+   As the mockup: the round mic on the left, "Press & speak" in Anton 22px
+   capitals beside it with the hint under that, the type-in row with the
+   keys underneath. Grid placement only -- #mic-hint keeps its two-line box
+   and #btn-cancel its held place, so the dock never changes height when a
+   listen starts. */
+:root[data-theme="riso"] #mic-dock {
+  display: grid; grid-template-columns: 82px minmax(0, 1fr);
+  column-gap: 14px; row-gap: 4px; align-items: start;
+  border-top: 2px solid var(--line); text-align: left;
+  padding: 14px 0 20px;
+}
+:root[data-theme="riso"] #mic-dock::before {
+  content: "Press &\A speak"; white-space: pre; grid-column: 2; grid-row: 1; align-self: end;
+  pointer-events: none;
+  font-family: var(--rs-poster); font-size: 22px; line-height: 1.05; text-transform: uppercase;
+  color: var(--text);
+}
+:root[data-theme="riso"] #btn-mic { grid-column: 1; grid-row: 1 / 4; align-self: center; }
+:root[data-theme="riso"] #mic-hint { grid-column: 2; grid-row: 2; margin: 0; color: var(--text-dim); }
+:root[data-theme="riso"] #btn-cancel { grid-column: 2; grid-row: 3; justify-self: start; margin: 0; }
+:root[data-theme="riso"] #controls {
+  grid-column: 1 / -1; grid-row: 4; justify-content: flex-start; margin-top: 12px;
+}
+
+/* The mic: the mockup's 82px pink disc under a blue halftone (1.2px dots on
+   a 6px grid), no rim, the blue offset 4px 3px (--shadow-lift), the glyph
+   at 30px in the paper. Behind the glyph a second pull of it in the blue,
+   2px off register, which also edges the paper glyph against the pink.
+   Pressed, and while it listens, it sits into its offset and the two inks
+   swap: a blue disc under pink dots, the ghost glyph pink (paper on the
+   blue is 5.75:1). A transform, so the dock does not move. */
+:root[data-theme="riso"] .mic {
+  width: 82px; height: 82px; border-radius: 50%; border: 0;
+  background-color: var(--rs-pink);
+  background-image: radial-gradient(var(--accent) 1.2px, transparent 1.4px);
+  background-size: 6px 6px;
+  box-shadow: var(--shadow-lift);
+  transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+:root[data-theme="riso"] .mic::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--accent);
+  -webkit-mask: var(--mic-glyph) center / 30px 30px no-repeat;
+  mask: var(--mic-glyph) center / 30px 30px no-repeat;
+  transform: translate(2px, 2px);
+}
+:root[data-theme="riso"] .mic::after {
+  background: var(--on-accent); pointer-events: none;
+  -webkit-mask-size: 30px 30px; mask-size: 30px 30px;
+}
+:root[data-theme="riso"] .mic:active:not(:disabled),
+:root[data-theme="riso"] .mic.listening {
+  transform: translate(4px, 3px); box-shadow: 0 0 0 var(--accent);
+}
+:root[data-theme="riso"] .mic.listening {
+  background-color: var(--accent);
+  background-image: radial-gradient(var(--rs-pink) 1.2px, transparent 1.4px);
+  opacity: 1; animation: none;
+}
+:root[data-theme="riso"] .mic.listening::before { background: var(--rs-pink); }
+:root[data-theme="riso"] .mic:focus-visible { outline: 2px solid var(--line); outline-offset: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="riso"] .mic { transition: none; }
+}
+
+/* The type-in row at the mockup's 44px: the underlined field in Courier
+   Prime 15px (what you type is the language you practise), 보내기 and the
+   other keys all one height whatever their label. */
+:root[data-theme="riso"] #text-input {
+  flex: 1 1 200px; min-width: 0; max-width: none; height: 44px; padding: 0 4px;
+  font-family: var(--rs-type); font-size: 15px;
+}
+:root[data-theme="riso"] #controls > button { height: 44px; padding-top: 0; padding-bottom: 0; }
+:root[data-theme="riso"] #btn-send { padding: 0 18px; font-size: 16px; }

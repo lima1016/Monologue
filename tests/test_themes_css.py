@@ -373,7 +373,9 @@ def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
 # first faint grey was 2.9:1 on the desktop).
 # 에어로's hints sit on glass and on the sky itself (its first faint blue
 # was 1.56:1 on the sky's top).
-DIM_ON_CARDS = ["terminal", "pixel", "brutal", "retro-os", "y2k"]
+# 리소's faint blue labels the paper and the sunken paper (its first faint
+# blue was 2.56:1 on the paper).
+DIM_ON_CARDS = ["terminal", "pixel", "brutal", "retro-os", "y2k", "riso"]
 
 
 @pytest.mark.parametrize("theme", DIM_ON_CARDS)
@@ -457,6 +459,28 @@ def test_y2k_white_print_reads_on_every_aqua_stop(stop):
     assert ratio >= 4.5, f"y2k: white on {stop} is {ratio:.2f}:1"
 
 
+# 리소 prints in two inks on paper. Your line is the full pink overprinted
+# on the paper (multiply) with the navy on it; HOST and the correction's
+# labels are the pink as small print (the full ink is 2.74:1 on the paper);
+# the FIXED! stamp and the listening mic are the paper out of the blue.
+def _multiply(a, b):
+    return tuple(x * y for x, y in zip(a, b))
+
+
+def test_riso_navy_reads_on_the_pink_overprinted_on_the_paper():
+    t = resolve("riso", RETRO["riso"])
+    pink = _multiply(_c(t, "--rs-pink"), _c(t, "--bg"))
+    ratio = contrast(_c(t, "--accent-ink"), pink)
+    assert ratio >= 4.5, f"riso: your line is {ratio:.2f}:1"
+
+
+@pytest.mark.parametrize("fg,bg", [("--rs-pink-ink", "--bg"), ("--on-accent", "--accent")])
+def test_riso_marks_read_on_the_paper_and_the_blue(fg, bg):
+    t = resolve("riso", RETRO["riso"])
+    ratio = contrast(_c(t, fg), _c(t, bg))
+    assert ratio >= 4.5, f"riso: {fg} on {bg} is {ratio:.2f}:1"
+
+
 # The primary button in each of its states. components.css paints it
 # --on-accent on --accent, and on hover --on-accent on --accent-ink -- a pair
 # no palette rule measures, and 2.46:1 in 녹음기's colours. A retro theme that
@@ -467,7 +491,7 @@ def test_y2k_white_print_reads_on_every_aqua_stop(stop):
 # sets on the idle button carries into hover unless the theme writes its own
 # `:hover:not(:disabled)` rule. Themes join the list as their decoration
 # lands.
-PRIMARY_CHECKED = ["hardware", "terminal", "pixel", "brutal", "retro-os", "y2k"]
+PRIMARY_CHECKED = ["hardware", "terminal", "pixel", "brutal", "retro-os", "y2k", "riso"]
 PRIMARY_STATES = {"idle": "", "hover": ":hover:not(:disabled)", "active": ":active:not(:disabled)"}
 
 
@@ -506,8 +530,9 @@ def test_retro_primary_button_reads_in_every_state(theme, state):
 
 
 def test_primary_state_model_sees_the_default_hover():
-    """The model above, on a theme that does not restyle the button, must
-    come out as components.css's own colours -- else the test can't fail."""
+    """The model above, on a theme that does not recolour the button (리소
+    gives it only a rule and an offset), must come out as components.css's
+    own colours -- else the test can't fail."""
     assert _primary_states("riso")["hover"] == {"background": "var(--accent-ink)", "color": "var(--on-accent)"}
 
 
