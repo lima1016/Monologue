@@ -61,6 +61,7 @@
   --px-cyan: #73eff7;              /* mockup logo / links; 12.37:1 on --bg, 8.33:1 on --surface */
   --px-go: #38b764;                /* mockup mic */
   --px-go-edge: #257179;           /* mockup mic's inner bottom-right edge */
+  --on-mic: #1a1c2c;               /* the A on the mic: 6.52:1 on --px-go */
   --px-host: #ef7d57;              /* mockup HOST plate */
   /* A stepped frame: a 4px border whose four 4px corner squares are cut
      away. It draws the same shape as the mockup's four-way box-shadow
@@ -372,21 +373,20 @@
 
 /* The A key: 76px, the mockup's green, its white step drawn outside (the
    dock has no clip) and the darker teal edge inside along the bottom and
-   right. The A is the mockup's white; white on that green is 2.35:1, so it
-   carries a 2px dark pixel drop (the 8-bit way of setting light type on a
-   mid colour) -- it is a mark, the button's name stays its aria-label.
-   Pressed or listening, the edge moves to the top and left: the key is
-   down. */
+   right, with a 2px light-green catch along the top and left. The A is the
+   page's dark ink (6.52:1 on the green; the mockup's white was 2.35:1).
+   Pressed or listening, the teal edge moves to the top and left and the
+   catch goes: the key is down. */
 :root[data-theme="pixel"] .mic {
   width: 76px; height: 76px; margin: 4px; border: 0; border-radius: 0;
   background: var(--px-go);
-  box-shadow: var(--px-step), inset -6px -6px 0 var(--px-go-edge);
+  box-shadow: var(--px-step), inset 2px 2px 0 var(--suggest), inset -6px -6px 0 var(--px-go-edge);
 }
 :root[data-theme="pixel"] .mic::after {
   content: "A"; display: grid; place-items: center; pointer-events: none;
   -webkit-mask: none; mask: none; background: none;
   font-family: var(--font-pixel); font-size: 14px; line-height: 1;
-  color: var(--text); text-shadow: 2px 2px 0 var(--bg);
+  color: var(--on-mic);  /* 6.52:1 on --px-go */
 }
 :root[data-theme="pixel"] .mic:active:not(:disabled),
 :root[data-theme="pixel"] .mic.listening {

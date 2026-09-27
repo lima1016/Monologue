@@ -379,6 +379,13 @@ def test_retro_dim_text_reads_on_page_and_cards(theme, fg, bg):
     assert ratio >= 4.5, f"{theme}: {fg} on {bg} is {ratio:.2f}:1"
 
 
+# 픽셀's mic is its own green key, not --accent, with the A printed on it.
+def test_pixel_mic_label_reads_on_the_key():
+    t = resolve("pixel", RETRO["pixel"])
+    ratio = contrast(_c(t, "--on-mic"), _c(t, "--px-go"))
+    assert ratio >= 4.5, f"pixel: mic A is {ratio:.2f}:1"
+
+
 # The primary button in each of its states. components.css paints it
 # --on-accent on --accent, and on hover --on-accent on --accent-ink -- a pair
 # no palette rule measures, and 2.46:1 in 녹음기's colours. A retro theme that
