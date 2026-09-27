@@ -211,14 +211,14 @@
   background: var(--surface); border: 1px solid var(--line);
 }
 :root[data-theme="hardware"] #conversation::before {
-  content: "TAPE LOG"; display: block; pointer-events: none;
+  content: "TAPE LOG"; content: "TAPE LOG" / ""; display: block; pointer-events: none;
   padding: 6px 12px; border-bottom: 1px solid var(--line);
   font-family: var(--font-mono); font-size: 10px; line-height: 15px; letter-spacing: 1.5px;
   color: var(--text);
 }
 /* ● LIVE: the lamp is the REC orange (a mark), the word the ink (6.67:1). */
 :root[data-theme="hardware"] #conversation::after {
-  content: "LIVE"; position: absolute; top: 6px; right: 12px; pointer-events: none;
+  content: "LIVE"; content: "LIVE" / ""; position: absolute; top: 6px; right: 12px; pointer-events: none;
   padding-left: 13px;
   background: radial-gradient(circle, var(--accent) 3.5px, transparent 4px) left center / 8px 8px no-repeat;
   font-family: var(--font-mono); font-size: 10px; line-height: 15px; letter-spacing: 1.5px;
@@ -243,10 +243,10 @@
   font-family: var(--font-mono); font-size: 10px; line-height: 15px; letter-spacing: 1.5px;
   color: var(--text);
 }
-:root[data-theme="hardware"] .msg.bot::before { content: "HOST"; }
-:root[data-theme="hardware"] .msg.user::before { content: "YOU"; }
+:root[data-theme="hardware"] .msg.bot::before { content: "HOST"; content: "HOST" / ""; }
+:root[data-theme="hardware"] .msg.user::before { content: "YOU"; content: "YOU" / ""; }
 :root[data-theme="hardware"] .msg::after {
-  content: counter(tape, decimal-leading-zero);
+  content: counter(tape, decimal-leading-zero); content: counter(tape, decimal-leading-zero) / "";
   position: absolute; left: 0; top: 0; width: var(--tape-gutter); pointer-events: none;
   padding: 12px; box-sizing: border-box;
   font-family: var(--font-mono); font-size: 11px; line-height: 15px;
@@ -299,7 +299,7 @@
 :root[data-theme="hardware"] .chip-block.corr > .label { color: #b5b4ae; }  /* mockup's note grey, 8.86:1 on #141414 */
 :root[data-theme="hardware"] .chip-block.sug > .label { color: var(--suggest-ink); }
 :root[data-theme="hardware"] .chip-block.corr > .label::before {
-  content: "CORRECTION ·"; pointer-events: none;
+  content: "CORRECTION ·"; content: "CORRECTION ·" / ""; pointer-events: none;
   padding-left: 16px; margin-right: 6px;
   font-family: var(--font-mono); font-weight: 500; font-size: 10px;
   text-transform: var(--label-case); letter-spacing: var(--label-spacing);
@@ -350,7 +350,7 @@
    unlit, 3px apart. The top layer paints the gaps in the panel's colour over
    the three colour zones under it; each zone edge falls on a gap. */
 :root[data-theme="hardware"] #mic-dock::before {
-  content: "INPUT LEVEL"; grid-column: 2; grid-row: 1; pointer-events: none;
+  content: "INPUT LEVEL"; content: "INPUT LEVEL" / ""; grid-column: 2; grid-row: 1; pointer-events: none;
   display: block; padding-bottom: 22px;
   font-family: var(--font-mono); font-size: 10px; line-height: 15px; letter-spacing: 1.5px;
   color: var(--text);
@@ -371,7 +371,7 @@
   box-shadow: inset 0 0 0 2px var(--surface);
 }
 :root[data-theme="hardware"] .mic::after {
-  content: "REC"; display: grid; place-items: center;
+  content: "REC"; content: "REC" / ""; display: grid; place-items: center;
   -webkit-mask: none; mask: none; background: none;
   font-family: var(--font-mono); font-size: 13px; font-weight: 500; letter-spacing: 2px;
   color: var(--on-accent); pointer-events: none;

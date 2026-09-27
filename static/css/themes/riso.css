@@ -339,8 +339,8 @@
   font-family: var(--rs-type); font-size: 11px; font-weight: 700; line-height: 1.3;
   letter-spacing: var(--label-spacing); text-transform: var(--label-case);
 }
-:root[data-theme="riso"] .msg.bot::before { content: "HOST"; color: var(--rs-pink-ink); }
-:root[data-theme="riso"] .msg.user::before { content: "YOU"; }
+:root[data-theme="riso"] .msg.bot::before { content: "HOST"; content: "HOST" / ""; color: var(--rs-pink-ink); }
+:root[data-theme="riso"] .msg.user::before { content: "YOU"; content: "YOU" / ""; }
 :root[data-theme="riso"] .msg.user.undoable:hover { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
 /* ▶ 내 발음 sits on the pink: a navy rule and print, the paper under the
    pointer. */
@@ -396,13 +396,13 @@
   font-family: var(--font-sans); font-size: 13px; font-weight: 700; line-height: 1.45;
 }
 :root[data-theme="riso"] .chip.fix::before {
-  content: "FIXED!"; display: block; width: fit-content; margin: 0 0 8px; pointer-events: none;
+  content: "FIXED!"; content: "FIXED!" / ""; display: block; width: fit-content; margin: 0 0 8px; pointer-events: none;
   padding: 0 8px; background: var(--accent); color: var(--on-accent);
   font-family: var(--rs-poster); font-size: 18px; font-weight: 400; line-height: 1.35;
   letter-spacing: 1px; transform: rotate(-3deg);
 }
-:root[data-theme="riso"] .chip.fix::after { content: " +"; white-space: pre; pointer-events: none; }
-:root[data-theme="riso"] .chip.fix[aria-expanded="true"]::after { content: " \2212"; }
+:root[data-theme="riso"] .chip.fix::after { content: " +"; content: " +" / ""; white-space: pre; pointer-events: none; }
+:root[data-theme="riso"] .chip.fix[aria-expanded="true"]::after { content: " \2212"; content: " \2212" / ""; }
 :root[data-theme="riso"] .chip.fix:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 :root[data-theme="riso"] .chip.fix:focus-visible { outline-offset: 4px; }
 
@@ -482,7 +482,7 @@
   padding: 14px 0 20px;
 }
 :root[data-theme="riso"] #mic-dock::before {
-  content: "Press &\A speak"; white-space: pre; grid-column: 2; grid-row: 1; align-self: end;
+  content: "Press &\A speak"; content: "Press &\A speak" / ""; white-space: pre; grid-column: 2; grid-row: 1; align-self: end;
   pointer-events: none;
   font-family: var(--rs-poster); font-size: 22px; line-height: 1.05; text-transform: uppercase;
   color: var(--text);

@@ -528,7 +528,7 @@
   margin: 0 0 8px; font-size: 22px; font-weight: 800; line-height: 1.2; color: var(--text);
 }
 :root[data-theme="y2k"] #panel-title::before {
-  content: "TODAY'S SCENE"; display: block; margin-bottom: 2px; pointer-events: none;
+  content: "TODAY'S SCENE"; content: "TODAY'S SCENE" / ""; display: block; margin-bottom: 2px; pointer-events: none;
   font-size: 12px; font-weight: 800; line-height: 1.4; letter-spacing: 1px; color: var(--accent-ink);
 }
 :root[data-theme="y2k"] #panel-body li { border-radius: 10px; }

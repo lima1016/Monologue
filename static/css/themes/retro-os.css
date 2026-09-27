@@ -399,8 +399,8 @@
   display: block; pointer-events: none;
   font-family: var(--font-sans); font-size: 12px; font-weight: 700; line-height: 1.4;
 }
-:root[data-theme="retro-os"] .msg.bot::before { content: "Host:"; }
-:root[data-theme="retro-os"] .msg.user::before { content: "You:"; }
+:root[data-theme="retro-os"] .msg.bot::before { content: "Host:"; content: "Host:" / ""; }
+:root[data-theme="retro-os"] .msg.user::before { content: "You:"; content: "You:" / ""; }
 :root[data-theme="retro-os"] .msg.user.undoable:hover { outline: 2px solid var(--line); outline-offset: 2px; }
 :root[data-theme="retro-os"] .play-mine { font-size: 12px; }
 
@@ -441,7 +441,7 @@
   border: 2px solid var(--line); box-shadow: var(--shadow); padding: 10px 10px 10px 50px;
 }
 :root[data-theme="retro-os"] .chip-row:has(> .chip.fix)::before {
-  content: "!"; position: absolute; left: 10px; top: 10px; pointer-events: none;
+  content: "!"; content: "!" / ""; position: absolute; left: 10px; top: 10px; pointer-events: none;
   display: grid; place-items: center; width: 30px; height: 30px;
   border: 2px solid var(--line); border-radius: 6px;
   font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1;
@@ -544,7 +544,7 @@
   outline: 2px solid var(--line); outline-offset: 2px; box-shadow: none;
   font-family: var(--font-display); font-size: 16px; font-weight: 700; line-height: 1;
 }
-:root[data-theme="retro-os"] .mic::before { content: "Record"; pointer-events: none; }
+:root[data-theme="retro-os"] .mic::before { content: "Record"; content: "Record" / ""; pointer-events: none; }
 :root[data-theme="retro-os"] .mic::after {
   position: static; inset: auto; order: -1; flex: none; width: 12px; height: 12px;
   border-radius: 50%; background: currentColor; -webkit-mask: none; mask: none; pointer-events: none;

@@ -330,8 +330,8 @@
   font-family: var(--font-sans); font-size: 11px; font-weight: 800; line-height: 1.3;
   letter-spacing: var(--label-spacing); text-transform: var(--label-case);
 }
-:root[data-theme="brutal"] .msg.bot::before { content: "HOST"; }
-:root[data-theme="brutal"] .msg.user::before { content: "YOU"; }
+:root[data-theme="brutal"] .msg.bot::before { content: "HOST"; content: "HOST" / ""; }
+:root[data-theme="brutal"] .msg.user::before { content: "YOU"; content: "YOU" / ""; }
 :root[data-theme="brutal"] .msg.user.undoable:hover { outline: 3px solid var(--line); outline-offset: 3px; }
 
 /* ---------- the verdict under YOU ----------
@@ -375,13 +375,13 @@
   font-size: 14px; font-weight: 700; line-height: 1.4;
 }
 :root[data-theme="brutal"] .chip.fix::before {
-  content: "BETTER"; display: block; width: fit-content; margin-bottom: 6px; pointer-events: none;
+  content: "BETTER"; content: "BETTER" / ""; display: block; width: fit-content; margin-bottom: 6px; pointer-events: none;
   padding: 3px 7px; background: var(--text); color: var(--correct-bg);   /* 14.52:1 */
   font-size: 11px; font-weight: 800; line-height: 1.3;
   letter-spacing: var(--label-spacing); text-transform: var(--label-case);
 }
-:root[data-theme="brutal"] .chip.fix::after { content: " +"; white-space: pre; pointer-events: none; }
-:root[data-theme="brutal"] .chip.fix[aria-expanded="true"]::after { content: " \2212"; }
+:root[data-theme="brutal"] .chip.fix::after { content: " +"; content: " +" / ""; white-space: pre; pointer-events: none; }
+:root[data-theme="brutal"] .chip.fix[aria-expanded="true"]::after { content: " \2212"; content: " \2212" / ""; }
 :root[data-theme="brutal"] .chip.fix:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 :root[data-theme="brutal"] .chip.fix:focus-visible { outline: 3px solid var(--line); outline-offset: 4px; }
 
@@ -431,7 +431,7 @@
   line-height: 1.1; color: var(--text);
 }
 :root[data-theme="brutal"] #panel-title::before {
-  content: "SCENARIO"; display: block; margin-bottom: 6px; pointer-events: none;
+  content: "SCENARIO"; content: "SCENARIO" / ""; display: block; margin-bottom: 6px; pointer-events: none;
   font-family: var(--font-sans); font-size: 12px; font-weight: 800; line-height: 1.3;
   letter-spacing: var(--label-spacing); text-transform: var(--label-case);
 }
@@ -452,7 +452,7 @@
   padding: 16px 0 20px;
 }
 :root[data-theme="brutal"] #mic-dock::before {
-  content: "Tap the mic"; grid-column: 2; grid-row: 1; align-self: end; pointer-events: none;
+  content: "Tap the mic"; content: "Tap the mic" / ""; grid-column: 2; grid-row: 1; align-self: end; pointer-events: none;
   font-family: var(--bt-latin); font-size: 18px; line-height: 1.2; color: var(--text);
 }
 :root[data-theme="brutal"] #btn-mic { grid-column: 1; grid-row: 1 / 4; align-self: center; }

@@ -240,13 +240,13 @@
   padding: 5px 8px; font-family: var(--font-pixel); font-size: 9px; line-height: 9px;
   color: var(--bg); white-space: nowrap;
 }
-:root[data-theme="pixel"] .msg.bot::before { content: "HOST"; left: -4px; background: var(--px-host); }  /* 6.21:1 */
-:root[data-theme="pixel"] .msg.user::before { content: "YOU"; right: -4px; background: var(--accent); }  /* 6.43:1 */
+:root[data-theme="pixel"] .msg.bot::before { content: "HOST"; content: "HOST" / ""; left: -4px; background: var(--px-host); }  /* 6.21:1 */
+:root[data-theme="pixel"] .msg.user::before { content: "YOU"; content: "YOU" / ""; right: -4px; background: var(--accent); }  /* 6.43:1 */
 :root[data-theme="pixel"] .msg.user.undoable:hover { outline: 2px solid var(--correct); outline-offset: 2px; }
 /* The mockup's "more to come" arrow: a yellow ▼ blinking at the end of the
    host's latest line. */
 :root[data-theme="pixel"] #conversation > .msg.bot:last-child::after {
-  content: " ▼"; white-space: pre; color: var(--correct); pointer-events: none;
+  content: " ▼"; content: " ▼" / ""; white-space: pre; color: var(--correct); pointer-events: none;
   animation: pixel-blink 1s steps(1, end) infinite;
 }
 @keyframes pixel-blink { 50% { opacity: 0; } }
@@ -293,11 +293,11 @@
   font-size: 15px; line-height: 1.35;
 }
 :root[data-theme="pixel"] .chip.fix::before {
-  content: "TIP! +10 XP"; display: block; margin-bottom: 6px; pointer-events: none;
+  content: "TIP! +10 XP"; content: "TIP! +10 XP" / ""; display: block; margin-bottom: 6px; pointer-events: none;
   font-family: var(--font-pixel); font-size: 10px; line-height: 1.3; font-weight: 400;
 }
-:root[data-theme="pixel"] .chip.fix::after { content: " ▼"; white-space: pre; pointer-events: none; }
-:root[data-theme="pixel"] .chip.fix[aria-expanded="true"]::after { content: " ▲"; }
+:root[data-theme="pixel"] .chip.fix::after { content: " ▼"; content: " ▼" / ""; white-space: pre; pointer-events: none; }
+:root[data-theme="pixel"] .chip.fix[aria-expanded="true"]::after { content: " ▲"; content: " ▲" / ""; }
 :root[data-theme="pixel"] .chip.fix:hover { text-decoration: underline; text-underline-offset: 3px; }
 :root[data-theme="pixel"] .chip.fix:focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; }
 
@@ -341,7 +341,7 @@
    QUEST mark in pixel capitals, the current step a yellow tick. */
 :root[data-theme="pixel"] .side-panel { padding: 12px 14px; }
 :root[data-theme="pixel"] #panel-title::before {
-  content: "QUEST"; margin-right: 8px; pointer-events: none;
+  content: "QUEST"; content: "QUEST" / ""; margin-right: 8px; pointer-events: none;
   font-family: var(--font-pixel); font-size: 9px; font-weight: 400;
 }
 :root[data-theme="pixel"] #panel-body li.current {
@@ -361,7 +361,7 @@
   padding: 16px 0;
 }
 :root[data-theme="pixel"] #mic-dock::before {
-  content: "PRESS A TO SPEAK"; grid-column: 2; grid-row: 1; align-self: end; pointer-events: none;
+  content: "PRESS A TO SPEAK"; content: "PRESS A TO SPEAK" / ""; grid-column: 2; grid-row: 1; align-self: end; pointer-events: none;
   font-family: var(--font-pixel); font-size: 11px; line-height: 1.4; color: var(--suggest);  /* 12.31:1 */
 }
 :root[data-theme="pixel"] #btn-mic { grid-column: 1; grid-row: 1 / 4; align-self: center; }
@@ -383,7 +383,7 @@
   box-shadow: var(--px-step), inset 2px 2px 0 var(--suggest), inset -6px -6px 0 var(--px-go-edge);
 }
 :root[data-theme="pixel"] .mic::after {
-  content: "A"; display: grid; place-items: center; pointer-events: none;
+  content: "A"; content: "A" / ""; display: grid; place-items: center; pointer-events: none;
   -webkit-mask: none; mask: none; background: none;
   font-family: var(--font-pixel); font-size: 14px; line-height: 1;
   color: var(--on-mic);  /* 6.52:1 on --px-go */

@@ -676,3 +676,38 @@ def test_fixed_brightness_note_always_holds_its_line():
     assert re.search(r'<p id="mode-fixed-note"[^>]*aria-live="polite"', html)
     rules = [d for _, s, d in _rules(_read(COMPONENTS)) if s == "#mode-fixed-note"]
     assert rules and "min-height" in rules[0], "#mode-fixed-note reserves no height"
+
+
+# Decorative pseudo-content: the words and marks a theme prints itself (HOST,
+# TAPE LOG, "//", a counter...) are ornament, and a screen reader should not
+# read them into the message. Each one is written twice: plain, for engines
+# without CSS alt text, then with an empty alt (`content: "X" / "";`), which
+# a newer engine takes instead and keeps silent.
+
+_CONTENT_DECL = re.compile(r'(?<![-\w])content\s*:\s*([^;{}]+?)\s*(?:;|\})')
+
+
+def _unvoiced_content(css):
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    bad = []
+    for body in re.findall(r"\{([^{}]*)\}", css):
+        values = _CONTENT_DECL.findall(body)
+        silent = {v.rsplit("/", 1)[0].strip() for v in values if re.search(r'/\s*""$', v)}
+        for v in values:
+            if v in ('""', "none") or re.search(r'/\s*""$', v):
+                continue
+            if v not in silent:
+                bad.append(v)
+    return bad
+
+
+def test_unvoiced_content_check_catches_a_spoken_label():
+    css = """.a::before { content: "HOST"; content: "HOST" / ""; }
+    .b::before { content: "YOU"; } .c::before { content: ""; } .d::after { content: none; }
+    .e::before { content: counter(x, decimal-leading-zero); }"""
+    assert _unvoiced_content(css) == ['"YOU"', "counter(x, decimal-leading-zero)"]
+
+
+@pytest.mark.parametrize("theme", RETRO_IDS)
+def test_retro_decorative_content_is_silent(theme):
+    assert _unvoiced_content(_read(THEME_DIR / f"{theme}.css")) == []
