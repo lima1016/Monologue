@@ -304,6 +304,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 #report-counts { font-size: var(--text-sm); margin: var(--space-1) 0 var(--space-4); }
 
 .report-card {
+  /* Coordinator review round 4, fix B: defined here (an ancestor of both
+     the pendingCard skeleton and the filled .report-summary-text paragraph
+     -- they're siblings inside the same card, never one inside the other,
+     so the variable has to live above both to reach either), not on
+     .report-card-skeleton alone, so 총평's filled paragraph can read the
+     SAME line-height custom property its own skeleton reserves against
+     instead of carrying an independent literal 1.55em that could drift. */
+  --skel-line-h: 1.55em;
   background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-3);
@@ -313,14 +321,132 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 .fix-row { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
 .fix-row:last-child { border-bottom: 0; }
-/* 고친 표현의 위아래를 뒤집는다. 취소선 친 원문과 고친 문장이 비슷한 무게였는데,
-   읽어야 할 것은 고친 쪽이다. */
-.fix-row .said { font-size: var(--text-sm); color: var(--text-faint); text-decoration: line-through; }
+/* 고친 표현의 위아래를 뒤집는다. Task 6부터는 취소선을 쓰지 않는다: 원문에
+   줄을 긋는 것은 지워야 할 것으로 보이게 하는 일인데, 틀린 말도 학습자가
+   실제로 한 말이지 지울 것이 아니다 -- 쉐도잉의 .mine(바로 아래)이 이미
+   그렇게 다루고 있었고, 대화 리포트의 문장 카드(.fix-mine .said)도 같은
+   규칙을 따른다. */
+.fix-row .said { font-size: var(--text-sm); color: var(--text-faint); }
 .fix-row .fixed { font-size: var(--text-lg); font-weight: 600; color: var(--suggest-ink); }
 /* 쉐도잉의 어려웠던 줄: 내 말은 틀린 문장이 아니라 따라 한 말이므로 취소선이 없다.
    라벨(내 말 / 대본)은 마이페이지 복습 카드처럼 문장 앞에 한 줄로 붙는다. */
 .fix-row .mine { font-size: var(--text-sm); color: var(--text-dim); }
 .fix-row .label { display: inline; margin: 0 var(--space-2) 0 0; }
+
+/* Task 6: 대화 리포트의 문장 카드 -- 왼쪽 내 말/고친 문장(.fix-mine), 오른쪽
+   배울 것(.fix-learn). .fix-mine이 직계 자식일 때만 두 칸으로 놓아서, 위
+   .fix-row .said/.mine(쉐도잉·1분 말하기가 쓰는, 한 줄씩 쌓이는 모양)은
+   그대로 둔다. */
+.fix-row:has(> .fix-mine) { display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: flex-start; }
+.fix-mine, .fix-learn { flex: 1 1 260px; min-width: 0; }
+/* .said/.fixed 자체는 위 .fix-row .said/.fixed(색·크기)를 그대로 물려받는다
+   -- 여기 새로 놓인 것은 .fix-label 뿐이고, 클래스 선택자가 상속보다 항상
+   앞서므로 라벨 글자는 그 아래 문장과 다른 크기로 남는다. */
+.fix-label { font-size: var(--text-xs); color: var(--text-faint); margin: 0 0 .15em; }
+.fix-tag {
+  display: inline-block; font-size: var(--text-xs); font-weight: 600; color: var(--text-dim);
+  background: var(--surface-sunken); border-radius: var(--radius-pill);
+  padding: .15em var(--space-2); margin: 0 0 var(--space-2);
+}
+.fix-why, .fix-also { margin-top: var(--space-2); }
+/* Coordinator review, C1: the reserved skeleton was 3 generic lines but the
+   filled content is 4 separate blocks (이름 1줄 + 규칙 2줄 + 예문 2 × 1줄 =
+   5줄), so the row grew the instant the notes landed and pushed everything
+   below it down. Both states now read the SAME line budget off one custom
+   property (--rule-line-h) -- the technique #pick-questions' --question-lines
+   already uses for the same problem (components.css, the .question-list
+   rule). Skeleton: 5 uniform bars, no gap between them. Filled: 이름과 예문은
+   한 줄로 자르고(줄임표), 규칙은 두 줄로 자른다(line-clamp) -- 4 blocks, also
+   no margin between them -- so both states total exactly 5 * --rule-line-h
+   regardless of what the model wrote. (스켈레톤 막대 사이 여백, 채워진 네
+   블록 사이 여백은 다음 CSS 작업의 몫으로 남겨 둔다 -- 지금은 줄 수를
+   맞추는 것이 먼저다.) */
+.fix-rule {
+  --rule-line-h: 1.55em;
+  margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-dim);
+  min-height: calc(5 * var(--rule-line-h));
+}
+/* Coordinator review round 3, fix 3: a rule slot keeps its reserved height
+   once it has one, whatever state it's in -- skeleton, filled, or emptied
+   (kind was null, or the notes fetch failed). A rule collapsing this box's
+   height back to nothing on :empty used to live here; that was the bug --
+   reportNotesFailed() emptying every rule slot on a report with several
+   sentences ripped a whole reserved slot's height out of EACH row at once,
+   worse than before this whole fix existed. A blank rule slot is just blank
+   space inside a card that carries no label of its own (unlike 총평/되풀이된
+   것 등, which DO have a label and so must not be left blank -- see
+   fillTextCard's keepEmpty below) -- so leaving the space is honest and a
+   collapse would be a lie about where things are. */
+/* Coordinator review round 3, fix 1: box-sizing plus a painted inset (the
+   pattern below) draws a bar SMALLER than the box it reserves -- the strip
+   left over stays transparent (the card's own background shows through), so
+   adjacent bars read as separate lines instead of one solid slab, while the
+   OUTER height (what the row's total reservation is built from) is
+   untouched: still exactly --rule-line-h, no gap added between lines. */
+.fix-rule .skeleton-line {
+  display: block; box-sizing: border-box; height: var(--rule-line-h); width: 100%;
+  padding: 3px 0; background-clip: content-box;
+}
+/* 들쭉날쭉한 너비로 다섯 줄이 하나의 네모가 아니라 텍스트 줄들처럼 읽히게
+   한다. */
+.fix-rule .skeleton-line:nth-child(2) { width: 92%; }
+.fix-rule .skeleton-line:nth-child(3) { width: 76%; }
+.fix-rule .skeleton-line:nth-child(4) { width: 88%; }
+.fix-rule .skeleton-line:last-child { width: 55%; }
+.fix-rule .rule-name, .fix-rule .rule-text, .fix-rule .rule-ex {
+  margin: 0; line-height: var(--rule-line-h); overflow: hidden;
+}
+/* 이름과 예문은 한 줄 예산 -- 넘치면 줄임표. */
+.fix-rule .rule-name, .fix-rule .rule-ex { white-space: nowrap; text-overflow: ellipsis; height: var(--rule-line-h); }
+.fix-rule .rule-name { font-weight: 600; color: var(--text); }
+.fix-rule .rule-ex { color: var(--text-faint); }
+/* 규칙은 두 줄 예산 -- 넘치면 두 번째 줄 끝에서 자른다. */
+.fix-rule .rule-text {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  height: calc(2 * var(--rule-line-h));
+}
+
+/* Task 6: 총평/이번에 되풀이된 것/잘한 것/다음엔 이것을 -- 자리 예약
+   카드(pendingCard)의 스켈레톤. 각 줄은 report-card-skeleton의 자식이라
+   너비가 다 다르면 스켈레톤답게 들쭉날쭉해 보이지만, 높이만 예약하면 되므로
+   폭은 고정으로 둔다. */
+.report-card-skeleton { display: flex; flex-direction: column; gap: 0; }
+/* 위 .fix-rule .skeleton-line과 같은 이유(round 3 fix 1): 칠하는 자리를
+   안으로 접어서, 붙어 있는 줄들이 네모 하나가 아니라 줄들로 보이게 한다 --
+   바깥 높이(자리 예약)는 그대로다. */
+.report-card-skeleton .skeleton-line {
+  display: block; box-sizing: border-box; height: var(--skel-line-h); width: 100%;
+  padding: 3px 0; background-clip: content-box;
+}
+.report-card-skeleton .skeleton-line:last-child { width: 70%; }
+/* Coordinator review, MINOR: .skeleton (base rule, 위쪽) 은 컨테이너
+   (.fix-rule.skeleton/.report-card-skeleton.skeleton) 대신 각 줄
+   (.skeleton-line, 아래에서 class="skeleton-line skeleton"로 함께 붙는다)에
+   배경을 준다 -- 컨테이너 자체가 배경을 칠하면 줄 사이의 빈틈까지 덮어서
+   하나의 네모로 보인다. 컨테이너의 skeleton 클래스는 JS/테스트가 "아직
+   채워지지 않았다"를 읽는 상태 표시로만 남고, 시각적으로는 꺼 둔다. */
+.fix-rule.skeleton, .report-card-skeleton.skeleton { background: none; animation: none; }
+/* Coordinator review, C2 + round 3 fix 2a + round 4 fix B: 총평은 문장
+   카드 위, 사라지지 않는 유일한 카드라 3줄 예약(위 .report-card-skeleton,
+   같은 --skel-line-h -- .report-card에서 정의해 둘 다 물려받는다)과
+   정확히 같은 높이를 늘 유지해야 한다 -- 한 줄짜리 요약이 세 줄 스켈레톤
+   자리에 들어오면서 문장 카드가 46.5px 튀어 오르던 것이 바로 이 규칙이
+   없어서였다. line-clamp를 지원하지 않는 렌더러를 위한 고정 height도
+   .rule-text와 같은 이유로 둔다: line-clamp만으로는 그 렌더러에서 문단이
+   그대로 자라 버린다. */
+.report-card p.report-summary-text {
+  margin: 0; line-height: var(--skel-line-h);
+  min-height: calc(3 * var(--skel-line-h)); height: calc(3 * var(--skel-line-h));
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+  overflow: hidden;
+}
+.good-row, .repeated-row { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.good-row:last-child, .repeated-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.good-row:first-child, .repeated-row:first-child { padding-top: 0; }
+.good-said { font-weight: 600; }
+.repeated-head { font-weight: 600; }
+.report-notes-fail { color: var(--text-dim); }
+.report-notes-retry { margin-top: var(--space-1); }
 
 /* 1분 말하기 리포트의 회차 표: 한 줄에 한 회차, 회차 번호만 굵게 -- 뒤따르는
    .timed-metric/.timed-better(static/css의 다른 곳, #timed 결과 화면과 공유)은
@@ -414,8 +540,10 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    it. Making #session fill the viewport gives the grid room to grow into
    (flex: 1 below) so the dock lands at the bottom on a short conversation,
    while the sticky behaviour still holds it there once a long one scrolls. */
-/* Narrower than main's 1100px: a single conversation column plus its side
-   panel doesn't need the extra width the two-column home/report screens do. */
+/* On a wide screen (시안 static/mock/session.html) the conversation is a wide
+   column with the panel (목표, or the script) 360px beside it, and the dock
+   stops where the conversation column stops. Under 900px it is the old 900px
+   grid with the dock across the whole screen -- the 900px block below. */
 /* 리포트를 만드는 동안 세션 화면 위에 뜨는 카드. 세션은 흐리게 뒤에 남는다 --
    실패하면 카드만 내려가고 그 자리에서 다시 누를 수 있어야 해서다.
    hidden 이 display:flex 를 이기는 것은 base.css 의 [hidden] !important 덕분이다. */
@@ -441,21 +569,30 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .report-wait-title { font-size: var(--text-lg); font-weight: 650; color: var(--text); margin: var(--space-2) 0 var(--space-1); }
 .report-wait-card .hint { margin: 0; }
 
+/* The panel is --session-side-w once there is room for it, but it narrows
+   towards --panel-w as the window comes down to the fold. Pinned at 360px it
+   made widening the window across 900px shrink the conversation column by
+   67px -- the fold below hands over to a 300px panel in a 900px cap. */
 #session {
+  --session-side: clamp(var(--panel-w), 30vw, var(--session-side-w));
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 140px);
-  max-width: 900px;
+  max-width: var(--content-w);
   margin: 0 auto;
 }
 
 .session-grid {
   display: grid;
-  grid-template-columns: 1fr var(--panel-w);
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) var(--session-side);
+  gap: var(--space-6);
   align-items: start;
   flex: 1;
 }
+/* A lesson with no topic hides the panel (session.js). A grid track stays
+   as wide as it is even when all it holds is [hidden], so without this the
+   conversation would sit left of an empty 360px column. */
+.session-grid:has(> #side-panel[hidden]) { grid-template-columns: minmax(0, 1fr); }
 
 .conversation-col { min-width: 0; }  /* let long words wrap instead of stretching the grid */
 
@@ -498,8 +635,11 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
   border-top: 1px solid var(--line);
   padding: var(--space-3) 0 var(--space-4);
   margin-top: var(--space-4);
+  /* Under the conversation column only: the panel beside it runs on down. */
+  margin-right: calc(var(--session-side) + var(--space-6));
   text-align: center;
 }
+#session:has(#side-panel[hidden]) #mic-dock { margin-right: 0; }
 
 .mic {
   width: 52px; height: 52px; border-radius: 50%;
@@ -552,6 +692,12 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 #btn-end.btn-stable { min-width: calc(9em + var(--space-4) * 2 + 2px); }
 #controls input { max-width: 420px; flex: 0 1 420px; }
 
+@media (max-width: 900px) {
+  #session { max-width: 900px; }
+  .session-grid { grid-template-columns: 1fr var(--panel-w); gap: var(--space-4); }
+  #mic-dock { margin-right: 0; }
+}
+
 @media (max-width: 720px) {
   .session-grid { grid-template-columns: 1fr; }
   .side-panel { position: static; }
@@ -572,13 +718,13 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    - The card's ▸ 뜻 is not shown: it does nothing here (the side panel's
      does), and opening it would grow the card. */
 .shadow-card { display: grid; align-content: start; gap: var(--space-3);
-               margin-top: var(--space-5); padding: var(--space-4);
+               margin-top: var(--space-5); padding: var(--space-6);
                border: 1px solid var(--line); border-radius: var(--radius);
                background: var(--surface); }
 .shadow-card p { margin: 0; }
 .shadow-count { color: var(--text-dim); font-size: var(--text-sm); }
 .shadow-status { min-height: 1.55em; color: var(--text-dim); }
-.shadow-text { font-size: var(--text-xl); line-height: 1.6; min-height: calc(2 * 1.6em); }
+.shadow-text { font-size: var(--text-2xl); line-height: 1.6; min-height: calc(2 * 1.6em); }
 .shadow-text[data-lang="ja"] { line-height: 2.1;
                                min-height: calc(2 * 2.1em + 1.5 * var(--text-xs) + 2px); }
 .shadow-text .romaji, .shadow-text .hangul { line-height: 1.5; }
@@ -594,13 +740,31 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
                     border-radius: var(--radius-pill); background: var(--surface-sunken);
                     color: var(--text-dim); }
 /* Two equal columns for both rows of buttons: the listen row (three) and the
-   reveal row (four) are then both two buttons tall at any width, so swapping
-   one for the other never moves the dock -- a wrapping flex row of
-   .btn-stable widths would be one line for three buttons and two for four.
-   The column, not .btn-stable's min-width, holds 다음 줄 → / 끝! 리포트 보기
-   to one width. */
+   reveal row (four) are then both two buttons tall, so swapping one for the
+   other never moves the dock -- a wrapping flex row of .btn-stable widths
+   would be one line for three buttons and two for four. The column, not
+   .btn-stable's min-width, holds 다음 줄 → / 끝! 리포트 보기 to one width.
+   Above 1200px the card is wide enough for one row of four; that rule is
+   below, and it keeps the same invariant -- both rows one button tall. */
 .shadow-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .shadow-actions .btn-stable { min-width: 0; }
+/* Wide (the card beside the script panel, 시안 static/mock/shadowing.html):
+   four equal columns for both rows -- the listen row fills three of them and
+   leaves the fourth empty. Four columns, not auto-flow over however many
+   buttons there are: with three columns to listen and four after the reveal
+   every button would change width under the pointer at every reveal, which is
+   the same jump in another guise. Both rows stay one button tall.
+   Under 1200px a quarter is too narrow for 끝! 리포트 보기, and a wrapped
+   label would make the reveal row taller than the listen row -- and it wraps
+   only on the last line of the script, so the dock would drop once, at the
+   end. There, the two-by-two grid again, and the line back at --text-xl so a
+   long one keeps to two lines. */
+.session-grid .shadow-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1200px) {
+  .shadow-card { padding: var(--space-4); }
+  .shadow-text { font-size: var(--text-xl); }
+  .session-grid .shadow-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .side-panel .shadow-hidden { color: var(--text-faint); letter-spacing: .15em; }
 
 /* --- 1분 말하기 (#timed) ---
@@ -618,16 +782,42 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
      column packed to the end, overflow hidden): speech arriving never grows it.
    - The one slot that can outgrow the floor is the review, with many
      sentences; it grows downward only, under a head that does not move. */
-#timed { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+/* Wide (시안 static/mock/timed.html): the head -- the question -- is a column
+   of its own beside the stages, grid-placed so the markup (and the phone's
+   order) still puts it first. Both columns start at the card's top and keep
+   their heights from stage to stage: the head's text is set once per session,
+   the body's slots share the floor. The result is the sentences beside the
+   native answer and the buttons, inside the stages' column. Under 900px it is
+   the old one column, the head above the body -- the 900px block below. */
+#timed { max-width: var(--content-w); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
 .timed-top { display: flex; align-items: center; gap: var(--space-3); }
 .timed-top h2 { margin: 0; }
-.timed-card { display: grid; align-content: start; gap: var(--space-4);
+.timed-card { display: grid; align-content: start; gap: var(--space-4) var(--space-6);
+              grid-template-columns: minmax(0, 1fr) var(--timed-side-w); align-items: start;
               padding: var(--space-5); border: 1px solid var(--line);
               border-radius: var(--radius); background: var(--surface); }
 .timed-card p { margin: 0; }
-.timed-head { display: grid; gap: var(--space-1); }
+.timed-head { display: grid; gap: var(--space-1); grid-column: 2; grid-row: 1;
+              padding: var(--space-4); border-radius: var(--radius-sm);
+              background: var(--surface-sunken); }
+.timed-body { grid-column: 1; grid-row: 1; min-width: 0; }
+/* Grading and the result take the whole card -- the 시안's .tm-grid.res has no
+   question column, only .tm-grid.rec does. Keeping the question beside them
+   would leave the result's second column (W - 430, split 1.25fr/1fr) under the
+   331px that two .btn-stable need side by side on any window below ~1240px:
+   both 원어민이라면's row and 내 녹음 · 같은 주제로 다시 1분 · 끝내기 would wrap
+   the moment grading started, growing the card past the floor below -- the one
+   jump this screen exists to prevent. By then the question has done its work;
+   the sentences are the answer to it. */
+.timed-card:has(> .timed-body > #timed-review:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+.timed-card:has(> .timed-body > #timed-review:not([hidden])) .timed-head { display: none; }
 .timed-topic { font-size: var(--text-xl); font-weight: 600; line-height: 1.45; }
-.timed-slot { min-height: 18rem; display: grid; align-content: center; justify-items: center;
+/* 22rem on a wide screen: the tallest first frame of any stage -- the result's
+   status line over an empty list beside 원어민이라면 and the buttons, all
+   holding their room -- fits under it, and a floor under that would make
+   grading start a step taller than the stages before it. The phone keeps its
+   18rem (900px block). */
+.timed-slot { min-height: 22rem; display: grid; align-content: center; justify-items: center;
               gap: var(--space-4); text-align: center; }
 .timed-slot.timed-enter { animation: timed-fade var(--dur-fast) ease-out; }
 @keyframes timed-fade {
@@ -647,8 +837,13 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
               display: flex; flex-direction: column; justify-content: flex-end;
               color: var(--text-dim); }
 .timed-note { min-height: calc(2 * 1.55em); color: var(--warn-ink); }
-.timed-review { align-content: start; justify-items: stretch; text-align: left; }
-.timed-status-row { min-height: 1.55em; color: var(--text-dim); }
+.timed-review { align-content: start; justify-items: stretch; text-align: left;
+                grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: var(--space-6);
+                align-items: start; }
+.timed-status-row { min-height: 1.55em; color: var(--text-dim); grid-column: 1 / -1; }
+/* 원어민이라면, the buttons and the end line: the result's second column, and
+   on a phone simply the rows after the sentences, spaced as before. */
+.timed-review-side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .timed-better { color: var(--suggest-ink); font-weight: 600; }
 .timed-lines { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-3); }
 .timed-line { display: grid; gap: var(--space-1); }
@@ -664,10 +859,25 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    coming and going never moves the buttons under it. */
 .timed-native-status { min-height: 1.55em; }
 .timed-native-actions, .timed-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* At the top of its own column the divider would divide nothing. */
+.timed-review-side > .timed-native { border-top: 0; padding-top: 0; }
 /* ▸ 뜻 has no handler on this card, and opening it would grow the card. */
 .timed-card .meaning, .timed-card .meaning-body { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .timed-slot.timed-enter, .timed-dot { animation: none; }
+}
+@media (max-width: 900px) {
+  #timed { max-width: 640px; }
+  .timed-slot { min-height: 18rem; }
+  .timed-card { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+  .timed-head, .timed-body { grid-column: auto; grid-row: auto; }
+  .timed-head { padding: 0; background: none; }
+  /* The card is one column here anyway, so the question costs the result
+     nothing -- and the phone showed it over the result before this pass. The
+     rule that drops it is for the wide layout, where it is a column. */
+  .timed-card:has(> .timed-body > #timed-review:not([hidden])) .timed-head { display: grid; }
+  .timed-review { grid-template-columns: minmax(0, 1fr); }
+  .timed-review-side > .timed-native { border-top: 1px solid var(--line); padding-top: var(--space-3); }
 }
 
 /* --- 레벨 테스트 (#leveltest) ---
@@ -680,11 +890,18 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    and the two buttons of a sentence share one grid cell.
    - The remaining-time bar shrinks by width, not by a transform.
    - The answer clock is tabular: 0:45 -> 0:44 does not change width. */
-#leveltest { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+/* Wide (시안 static/mock/leveltest.html): the screen spans the content width
+   but the test itself stays one card of at most --lt-card-w in the middle.
+   Only the result, the last slot, lets the card out to the full width, where
+   its body is two columns: the level and what it comes to | the level bars and
+   the answers. Under 900px it is the old 640px column -- the 900px block. */
+#leveltest { max-width: var(--content-w); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
 .lt-top { display: flex; align-items: center; gap: var(--space-3); }
 .lt-top h2 { margin: 0; }
 .lt-card { display: grid; align-content: start; padding: var(--space-5);
+           width: 100%; max-width: var(--lt-card-w); margin: 0 auto;
            border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.lt-card:has(> #lt-result:not([hidden])) { max-width: none; }
 .lt-card p { margin: 0; }
 .lt-slot { min-height: 20rem; display: grid; align-content: center; justify-items: center;
            gap: var(--space-4); text-align: center; }
@@ -713,7 +930,9 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .lt-result { align-content: start; justify-items: stretch; text-align: left; }
 /* The result: the level large, then its lines. The level bars fill by width
    (set in leveltest.js), never by a transform. */
-.lt-result-body { display: grid; gap: var(--space-4); }
+.lt-result-body { display: grid; gap: var(--space-4) var(--space-8);
+                  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+.lt-result-level, .lt-result-detail { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .lt-cefr { font-size: var(--text-3xl); font-weight: 700; line-height: 1.1; }
 .lt-scales { display: grid; gap: var(--space-1); font-size: var(--text-lg); font-weight: 600; }
 .lt-ei { display: grid; gap: var(--space-2); }
@@ -733,6 +952,15 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 #lt-result-back { justify-self: start; }
 @media (prefers-reduced-motion: reduce) {
   .lt-slot.lt-enter, .lt-dot { animation: none; }
+}
+/* The phone's order: the level, its scales, the bars, the answers, and last
+   the note and the app level -- the two columns' wrappers step aside. */
+@media (max-width: 900px) {
+  #leveltest { max-width: 640px; }
+  .lt-card { max-width: none; }
+  .lt-result-body { grid-template-columns: minmax(0, 1fr); }
+  .lt-result-level, .lt-result-detail { display: contents; }
+  .lt-result-note, .lt-app-level { order: 1; }
 }
 
 /* --- home ---
@@ -889,13 +1117,42 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 
 /* --- pick ---
 
-   One column: 모드 이름, 분류 탭, 테마 카드, 직접 만들기, 시작, 그 아래 단계
-   문구. The same width #home collapses to, so moving between the two does not
-   make the column jump. */
-#pick { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+   Wide: the head row across the top; under it the tabs and theme cards on the
+   left, and on the right a panel that stays in view (sticky) -- the choice,
+   1분 말하기's questions, 직접 만들기, 시작 and the step line under it. 수업 has
+   no themes, so it is the one narrow column of its field and 시작.
+   <=900px: one column in the phone's order (탭, 카드, 질문, 직접 만들기, 시작,
+   단계 문구), at the width #home collapses to. */
+#pick { max-width: var(--content-w); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+#pick.is-lesson { max-width: 640px; }
 .pick-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 #pick-mode { flex: 1; margin: 0; font-size: var(--text-2xl); font-weight: 750; color: var(--text); }
-#pick-themes { display: flex; flex-direction: column; gap: var(--space-3); }
+.pick-body { display: grid; grid-template-columns: minmax(0, 1fr) var(--pick-side-w);
+             gap: var(--space-6); align-items: start; }
+#pick.is-lesson .pick-body { grid-template-columns: minmax(0, 1fr); }
+#pick-themes { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.pick-side { position: sticky; top: var(--space-4); display: flex; flex-direction: column;
+             gap: var(--space-4); min-width: 0; --question-lines: 2; }
+/* The choice. The name is one line and the situations two, whether they hold
+   a choice or the guide line (.is-empty), so choosing, another tab or a
+   reload changes the words and never the panel's height -- 시작 under it
+   stays put. */
+.pick-choice { display: flex; flex-direction: column; gap: var(--space-2); }
+.pick-choice .label { margin: 0; }
+.pick-choice-title { margin: 0; font-size: var(--text-xl); font-weight: 750; line-height: 1.3;
+                     height: calc(var(--text-xl) * 1.3); color: var(--text);
+                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-choice.is-empty .pick-choice-title { color: var(--text-dim); }
+/* 1분 말하기: three question cards and a field sit under the choice, and with
+   the label and situations too, 시작 and its step line fell below a laptop's
+   fold (820px tall), where a panel taller than the cards never sticks. The
+   questions say what the theme is about, so the choice keeps to its name. The
+   mode is fixed for the screen's life, so this never changes in place. */
+#pick.is-timed .pick-choice > .label,
+#pick.is-timed .pick-choice-desc { display: none; }
+.pick-choice-desc { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--text-dim);
+                    height: calc(var(--text-sm) * 1.5 * 2); overflow: hidden;
+                    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* A phone: the mode name at 27px pushed the language segment onto a line of
    its own with a word or two beside it. */
 @media (max-width: 480px) {
@@ -932,11 +1189,31 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    blank text, so it is the loaded card's height. */
 .theme-card.skeleton { pointer-events: none; }   /* no hover tint, no pointer */
 
+/* Four cards a row beside the panel; three once the window narrows. */
+.pick-body .theme-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
+  .pick-body .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* The phone's page: one column, the panel's parts in their old order under
+   the cards. The choice is the card already raised in the grid above, so the
+   panel naming it goes. */
+@media (max-width: 900px) {
+  #pick { max-width: 640px; }
+  .pick-body { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); }
+  .pick-side { position: static; --question-lines: 1; }
+  .pick-choice { display: none; }
+  .pick-body .theme-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+
 /* 1분 말하기's questions (#pick-questions). The words line and 다시 시도 share
    one row that is always there (held by .is-invisible, R5); the list keeps a
    floor of three one-line cards, so #pick-own and 시작 under it stay put while
    the questions are made, land, or fail. Every line has a fixed line-height so
-   that floor is the loaded cards' own height. */
+   that floor is the loaded cards' own height. --question-lines is how many
+   lines a question takes at the list's width: one in the phone's column, two
+   in the narrow panel beside the themes (.pick-side), where a question like
+   "Have you ever ordered something you've never tried before?" wraps -- the
+   placeholders' question line is that tall too, so they are the cards' size. */
 #pick-questions { display: flex; flex-direction: column; gap: var(--space-2); }
 .question-head { display: flex; align-items: center; gap: var(--space-3);
                  min-height: calc(var(--text-sm) * 1.55 + var(--space-1) * 2); }
@@ -945,7 +1222,8 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .question-list {
   display: flex; flex-direction: column; gap: var(--space-2);
   min-height: calc(3 * (var(--space-3) * 2 + var(--space-1) * 2
-                        + var(--text-base) * 1.5 + var(--text-sm) * 1.45 + var(--text-xs) * 1.45)
+                        + var(--text-base) * 1.5 * var(--question-lines, 1)
+                        + var(--text-sm) * 1.45 + var(--text-xs) * 1.45)
                    + 2 * var(--space-2));
 }
 /* A theme card's tile: sunken, raised when chosen (.on), tinted on hover. */
@@ -958,6 +1236,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .question-card:hover:not(:disabled):not(.on) { background: var(--accent-soft); }
 .question-card.on { background: var(--surface); box-shadow: var(--shadow); }
 .question-card.skeleton { pointer-events: none; }
+.question-card.skeleton .q { min-height: calc(var(--text-base) * 1.5 * var(--question-lines, 1)); }
 /* The learner's own question: #wish's field, since it stands where #wish does. */
 #pick-own {
   font-size: var(--text-lg); padding: var(--space-3) var(--space-4);
@@ -1460,8 +1739,9 @@ button.tag-bar { width: 100%; background: none; border: 0; border-radius: var(--
   padding: var(--space-1) 0; text-align: left; cursor: pointer; color: inherit; }
 button.tag-bar:hover .name { color: var(--accent-ink); }
 .tag-ex { border-left: 2px solid var(--line); padding: var(--space-1) 0 var(--space-1) var(--space-3); margin: var(--space-1) 0; }
-/* 내 말 is never struck through here (the report's .fix-row .said is): the
-   classes are this block's own, and say so. */
+/* 내 말 is never struck through here -- the classes are this block's own.
+   (Nor is the report's .fix-row .said any more, since Task 6: a mistake is
+   not something to cross out.) */
 .tag-ex-mine, .tag-ex-fixed { margin: 0; font-size: var(--text-sm); display: flex; gap: var(--space-2); }
 .tag-ex-mine .tag-ex-text { color: var(--text-dim); text-decoration: none; }
 .tag-ex-fixed .tag-ex-text { color: var(--text); font-weight: 600; }

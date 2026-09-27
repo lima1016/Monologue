@@ -759,9 +759,9 @@ export function renderTags(tags, accuracy) {
   }));
 }
 
-/* 내 말 / 고친 문장 / why -- own class names: .said elsewhere (the report's
-   .fix-row) strikes its text through, and the learner's words are not wrong
-   to look at here. */
+/* 내 말 / 고친 문장 / why -- own class names, not .said/.fixed (the report's
+   .fix-row): those are that card's own thing, and mixing them in here would
+   pull in styling never meant for this list. */
 function tagExample(e) {
   const box = el('div', 'tag-ex');
   box.append(labelled('tag-ex-mine', '내 말', e.text), labelled('tag-ex-fixed', '고친 문장', e.fixed || ''));

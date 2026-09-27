@@ -86,7 +86,10 @@
   /* Layout dimensions -- these don't vary with the colour scheme, so they live
      only in the light block. --aside-w is the right-hand column on the home and
      report screens; --panel-w is the session screen's goal panel, which is a
-     different column on a different screen and keeps its own value. */
+     different column on a different screen and keeps its own value. Since the
+     desktop pass --panel-w is the narrow end of that panel: the fold below
+     900px uses it outright, and above it the panel grows from it towards
+     --session-side-w (components.css's --session-side). */
   --aside-w: 330px;
   --panel-w: 300px;
   /* The desktop layout (docs/superpowers/specs/2026-09-19-monologue-desktop-layout-design.md):
@@ -101,6 +104,15 @@
      side column on the 성장 tab (growth.js's CAL_SIDE_W is the same 200). */
   --mypage-nav-w: 240px;
   --growth-cal-side: 200px;
+  /* Theme picking: the panel on the right that names the choice and holds 시작. */
+  --pick-side-w: 360px;
+  /* The practice screens: the widest the session's panel beside the
+     conversation gets (and shadowing's script beside its card) -- it narrows
+     towards --panel-w near the fold; 1분 말하기's question beside the stages,
+     which the result drops; and the level test's card while the test runs. */
+  --session-side-w: 360px;
+  --timed-side-w: 340px;
+  --lt-card-w: 720px;
   /* The one duration every fade/enter/skeleton animation in this pass shares
      -- see tests/test_ui_stability_css.py and the design spec's R1-R9. */
   --dur-fast: 150ms;

@@ -31,6 +31,22 @@ export const QUESTION_TEXT = {
   retry: '다시 시도',
 };
 
+/* The panel beside the grid (#pick-choice): what 시작 would start. Typed words
+   come first, as they do in startFromPick and timedChoice. With nothing chosen,
+   free and script draw a ready theme from the tab on screen (drawFromTab) --
+   said only when that tab has one; 1분 말하기 waits for a question, which may be
+   the learner's own. */
+export const CHOICE_TEXT = {
+  none: '테마를 골라 주세요',
+  draw: '안 고르면 이 탭에서 하나 골라 시작해요',
+  empty: '이 탭에는 아직 준비된 테마가 없어요',
+  loading: '테마 불러오는 중...',
+  timed: '질문은 직접 써도 돼요',
+  mine: '내가 만든 것',
+  wish: '직접 만들기',
+  own: '직접 쓴 질문',
+};
+
 export const CATEGORY_LABELS = {
   daily: '일상', travel: '여행', smalltalk: '스몰토크', business: '비즈니스', mine: '내가 만든 것',
 };
@@ -108,10 +124,16 @@ export async function openPick(mode) {
   router.show('pick');
   $('pick-mode').textContent = MODE_LABELS[mode] || mode;
   const lesson = mode === 'lesson';
+  const timed = mode === 'timed';
   $('pick-themes').hidden = lesson;
+  // 수업 takes a topic, not a theme: no choice to name, and the screen is the
+  // one narrow column of its field and 시작.
+  $('pick-choice').hidden = lesson;
+  $('pick').classList.toggle('is-lesson', lesson);
+  // 1분 말하기's panel is tall (three questions): its choice is the name alone.
+  $('pick').classList.toggle('is-timed', timed);
   // 1분 말하기 has its own field (#pick-own, under the questions): #wish would
   // build a scenario, which this mode does not have.
-  const timed = mode === 'timed';
   $('pick-questions').hidden = !timed;
   $('wish-box').hidden = timed;
   $('pick-own').value = '';
@@ -265,6 +287,11 @@ export function selectQuestion(index) {
   // too) is a new element and focus fell to the page. Put it back on the card.
   const card = Array.from($('pick-question-list').children)[index];
   if (card) card.focus();
+}
+
+/* Typing into #wish: the panel says 시작 will make that, not the theme. */
+export function onWishInput() {
+  render();
 }
 
 /* Typing into #pick-own makes that the question, so no card stays chosen. */
@@ -445,14 +472,64 @@ export async function startTheme(mode, themeId) {
 
 /* Nothing chosen: a ready theme from the tab the learner is looking at (or one
    of their own, on 내가 만든 것). "고르세요" is what this screen exists to avoid. */
-function drawFromTab(mode) {
-  const pool = category === 'mine'
+function drawPool(mode) {
+  return category === 'mine'
     ? mine.map((s) => ({ kind: 'scenario', id: s.id }))
     : themes.filter((t) => t.category === category && isReady(t, mode)).map((t) => ({ kind: 'theme', id: t.id }));
+}
+
+function drawFromTab(mode) {
+  const pool = drawPool(mode);
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
 }
 
+/* Written only when it changes: the panel is a live region, and a render for
+   some other reason (a question landing, a lock) must not announce it again. */
+function setText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+/* #pick-choice: what 시작 starts, in the order it decides -- typed words (#wish,
+   or #pick-own in 1분 말하기), then the theme or scenario chosen (in 1분 말하기,
+   the theme whose questions are on screen, which a tab switch does not take
+   away), or else the guide line. Every state fills the same rows (the CSS
+   holds each to its height), so nothing under them moves as the words change. */
+function renderChoice() {
+  const timed = state.mode === 'timed';
+  let title = CHOICE_TEXT.none;
+  let desc;
+  if (timed) desc = CHOICE_TEXT.timed;
+  else if (loading) desc = CHOICE_TEXT.loading;
+  else desc = drawPool(state.mode).length ? CHOICE_TEXT.draw : CHOICE_TEXT.empty;
+  let chosenOne = false;
+  const typed = (timed ? $('pick-own') : $('wish')).value.trim();
+  const shown = timed ? (questionTheme && { kind: 'theme', id: questionTheme }) : selected;
+  if (typed && state.mode !== 'lesson') {
+    title = timed ? CHOICE_TEXT.own : CHOICE_TEXT.wish;
+    desc = typed;
+    chosenOne = true;
+  } else if (shown?.kind === 'theme') {
+    const theme = themes.find((t) => t.id === shown.id);
+    if (theme) {
+      title = theme.title;
+      desc = (theme.situations || []).join(' · ') || NBSP;
+      chosenOne = true;
+    }
+  } else if (shown?.kind === 'scenario') {
+    const own = mine.find((s) => s.id === shown.id);
+    if (own) {
+      title = own.title;
+      desc = own.goal || CHOICE_TEXT.mine;
+      chosenOne = true;
+    }
+  }
+  setText($('pick-choice-title'), title);
+  setText($('pick-choice-desc'), desc);
+  $('pick-choice').classList.toggle('is-empty', !chosenOne);
+}
+
 function render() {
+  renderChoice();
   $('btn-start').disabled = state.mode === 'timed' ? (locked || !timedChoice()) : (locked || loading);
   renderQuestions();
   const tabs = $('category-tabs');

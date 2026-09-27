@@ -390,10 +390,47 @@ test('a tip near either edge of the chart is clamped fully inside its wrapper', 
 // Line endings normalised: a Windows checkout with core.autocrlf turns the
 // file CRLF, and the block search below looks for the matching '}'.
 const css = readFileSync(new URL('../css/components.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+/* Coordinator review round 4 (session.test.js, task 6): ruleBody used to be
+ * a plain `indexOf('${selector} {')` -- comment-blind in both directions and
+ * it took the FIRST literal match, so a selector repeated inside a later
+ * @media override would win silently over its base rule with every
+ * assertion here still green. Mirrors
+ * tests/test_practice_desktop_css.py's _close/_without_media/_rule on the
+ * Python side of this same repo -- same reasoning, same shape: comments
+ * stripped, @media blocks cut out (brace-matched, not by counting newlines),
+ * and the selector must be the ONE surviving top-level match or the helper
+ * fails loudly instead of quietly reading whichever copy comes first. */
+function cssClose(text, start) {
+  let depth = 1;
+  let i = start;
+  while (depth > 0 && i < text.length) {
+    if (text[i] === '{') depth += 1;
+    else if (text[i] === '}') depth -= 1;
+    i += 1;
+  }
+  return i;
+}
+function withoutMediaBlocks(text) {
+  const out = [];
+  const re = /@media\s[^{]*\{/g;
+  let i = 0;
+  for (;;) {
+    re.lastIndex = i;
+    const m = re.exec(text);
+    if (!m) { out.push(text.slice(i)); break; }
+    out.push(text.slice(i, m.index));
+    i = cssClose(text, m.index + m[0].length);
+  }
+  return out.join('');
+}
+const cssTopLevel = withoutMediaBlocks(css.replace(/\/\*[\s\S]*?\*\//g, ''));
 function ruleBody(selector) {
-  const start = css.indexOf(`${selector} {`);
-  assert.ok(start >= 0, `${selector} has a rule`);
-  return css.slice(start, css.indexOf('}', start));
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(?:^|\\n|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, 'g');
+  const found = [...cssTopLevel.matchAll(re)].map((m) => m[1]);
+  assert.ok(found.length > 0, `${selector} has a rule`);
+  assert.equal(found.length, 1, `${found.length} rules for ${selector} outside the media blocks`);
+  return found[0];
 }
 
 /* Every tile's value and line hold one line each (nowrap), and a long line

@@ -159,7 +159,11 @@ export function renderLevelResult(result, { from = 'home' } = {}) {
   if (router.current() !== 'leveltest') router.show('leveltest');
   showSlot('lt-result');
 
-  const parts = [rel('p', 'lt-cefr', levelName(r))];
+  // Two columns (components.css): the level and what it comes to | how the
+  // sentences went and the answers. On a phone the wrappers step aside and
+  // the note and the app level go last, as they always did.
+  const level = [rel('p', 'lt-cefr', levelName(r))];
+  const detail = [];
 
   const scales = rel('div', 'lt-scales');
   if (r.jf) {
@@ -168,7 +172,7 @@ export function renderLevelResult(result, { from = 'home' } = {}) {
     if (r.ielts) scales.append(rel('p', '', RESULT_TEXT.ielts(r.ielts)));
     if (r.toefl && r.toefl.band) scales.append(rel('p', '', RESULT_TEXT.toefl(r.toefl)));
   }
-  parts.push(scales);
+  level.push(scales);
 
   const ei = r.ei || {};
   const eiBox = rel('div', 'lt-ei');
@@ -191,7 +195,7 @@ export function renderLevelResult(result, { from = 'home' } = {}) {
     bars.append(row);
   }
   eiBox.append(head, bars);
-  parts.push(eiBox);
+  detail.push(eiBox);
 
   // A line for each answer the model said something about; an empty (or
   // missing) comment is no line at all. The line is headed by the start of
@@ -207,14 +211,18 @@ export function renderLevelResult(result, { from = 'home' } = {}) {
       line.append(rel('b', '', answerHead(a)), document.createTextNode(` · ${a.comment.trim()}`));
       box.append(line);
     }
-    parts.push(box);
+    detail.push(box);
   }
 
-  if (r.note) parts.push(rel('p', 'lt-result-note', r.note));
+  if (r.note) level.push(rel('p', 'lt-result-note', r.note));
   const appName = LEVEL_NAMES[r.app_level];
-  if (appName) parts.push(rel('p', 'lt-app-level', RESULT_TEXT.appLevel(appName)));
+  if (appName) level.push(rel('p', 'lt-app-level', RESULT_TEXT.appLevel(appName)));
 
-  $('lt-result-body').replaceChildren(...parts);
+  const levelCol = rel('div', 'lt-result-level');
+  levelCol.append(...level);
+  const detailCol = rel('div', 'lt-result-detail');
+  detailCol.append(...detail);
+  $('lt-result-body').replaceChildren(levelCol, detailCol);
   $('lt-result-back').textContent = resultFrom === 'mypage' ? RESULT_TEXT.mypage : RESULT_TEXT.home;
 }
 

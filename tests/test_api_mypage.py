@@ -140,6 +140,26 @@ def test_report_route_json_prose_and_missing(client):
     assert client.get("/api/sessions/99999/report").status_code == 404
 
 
+def test_report_notes_on_a_prose_report_keeps_the_prose_and_graded_false(client, monkeypatch):
+    """fix round 1, finding 9: session_report_notes used to overwrite a legacy
+    plain-prose report with just {"notes": {...}}, destroying the original
+    text, and the old prose's `graded: False` flipped back to True once the
+    rewritten report parsed as JSON like any other. Neither must happen: the
+    prose survives inside the stored report, and `graded` -- the signal
+    session.js uses to avoid printing '교정을 받지 못한 발화 N회' on a session
+    that predates grading entirely -- stays False after /report/notes runs,
+    same as test_report_route_json_prose_and_missing pins for /report alone."""
+    monkeypatch.setattr("app.api.llm.chat_json", lambda messages, schema, **kw: {
+        "kinds": [], "summary": "새 총평", "good": [], "next": "n", "level": "advanced"})
+    prose, _ = _finished(report="옛날 산문 리포트입니다.")
+    client.get(f"/api/sessions/{prose}/report/notes")
+    body = client.get(f"/api/sessions/{prose}/report").json()
+    assert body["graded"] is False
+    assert body["summary"] == "옛날 산문 리포트입니다."
+    stored = json.loads(db.get_session(prose)["report"])
+    assert stored["summary"] == "옛날 산문 리포트입니다."
+
+
 def test_home_stats_carries_todays_review(client):
     _, ids = _finished(turns=[("I go", 0, "I went.", "시제"), ("She have", 0, "She has.", "단복수")])
     for m in ids:

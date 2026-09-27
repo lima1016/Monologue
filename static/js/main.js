@@ -6,7 +6,7 @@ import { loadHome, resumeSession, swapToday, changeGoal, playReviewHome, playTar
          showLevelResultHome } from './home.js';
 import { openPick, loadThemes, selectCategory, selectTheme, selectScenario,
          startFromPick, startTheme, syncLanguageButtons,
-         selectQuestion, retryQuestions, onOwnInput } from './pick.js';
+         selectQuestion, retryQuestions, onOwnInput, onWishInput } from './pick.js';
 import { renderVoiceList, renderVoiceLists, previewVoice, loadReadingPrefs, saveReadingPrefs, syncLanguageSections, initScreenPrefs,
          initResetPrefs, setResetScope, resetAftermath } from './settings.js';
 import { toggleMeaning } from './reading.js';
@@ -215,6 +215,7 @@ $('pick-own').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.i
 
 $('btn-start').addEventListener('click', startFromPick);
 $('btn-resume').addEventListener('click', resumeSession);
+$('wish').addEventListener('input', onWishInput);
 $('wish').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) startFromPick(); });
 $('btn-send').addEventListener('click', sendTurn);
 $('btn-next').addEventListener('click', nextScriptLine);
