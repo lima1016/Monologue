@@ -367,7 +367,9 @@ def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
 # they land on cards as well as on the page -- the mockup's #4F8A4A was
 # 4.23:1 on its card colour. 픽셀's hints and faint text sit on the panel
 # blue and the slate as well (its first faint grey was 2.94:1 there).
-DIM_ON_CARDS = ["terminal", "pixel"]
+# 브루탈's placeholders and faint hints sit on the yellow page and the pale
+# yellow as well as on white (its first faint grey was 3.99:1 on the yellow).
+DIM_ON_CARDS = ["terminal", "pixel", "brutal"]
 
 
 @pytest.mark.parametrize("theme", DIM_ON_CARDS)
@@ -386,6 +388,17 @@ def test_pixel_mic_label_reads_on_the_key():
     assert ratio >= 4.5, f"pixel: mic A is {ratio:.2f}:1"
 
 
+# 브루탈 prints two marks in page colours on its black: the BETTER tag
+# (lime on ink) and the logo block (the yellow ground on ink); while the mic
+# listens its glyph is the ink on the pink.
+@pytest.mark.parametrize("fg,bg", [("--correct-bg", "--text"), ("--bg", "--text"),
+                                   ("--accent-ink", "--accent-soft")])
+def test_brutal_marks_read_on_their_blocks(fg, bg):
+    t = resolve("brutal", RETRO["brutal"])
+    ratio = contrast(_c(t, fg), _c(t, bg))
+    assert ratio >= 4.5, f"brutal: {fg} on {bg} is {ratio:.2f}:1"
+
+
 # The primary button in each of its states. components.css paints it
 # --on-accent on --accent, and on hover --on-accent on --accent-ink -- a pair
 # no palette rule measures, and 2.46:1 in 녹음기's colours. A retro theme that
@@ -396,7 +409,7 @@ def test_pixel_mic_label_reads_on_the_key():
 # sets on the idle button carries into hover unless the theme writes its own
 # `:hover:not(:disabled)` rule. Themes join the list as their decoration
 # lands.
-PRIMARY_CHECKED = ["hardware", "terminal", "pixel"]
+PRIMARY_CHECKED = ["hardware", "terminal", "pixel", "brutal"]
 PRIMARY_STATES = {"idle": "", "hover": ":hover:not(:disabled)", "active": ":active:not(:disabled)"}
 
 

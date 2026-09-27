@@ -7,9 +7,11 @@
    SEND) are black-and-white, and pink is already "you". Suggestion is a sky
    blue the mockup doesn't draw, apart from both.
 
-   Only the colour tokens live here for now; the type, borders and
-   ornament come with the theme's own pass. Every rule in this file sits
-   under :root[data-theme="brutal"] (tests/test_themes_css.py checks). */
+   The colour tokens come first; the type, borders and ornament follow,
+   with the conversation screen (the one the mockup draws) as the
+   centrepiece. Every rule in this file sits under :root[data-theme="brutal"]
+   (tests/test_themes_css.py checks). The file loads after components.css,
+   so its rules win on order. */
 :root[data-theme="brutal"] {
   color-scheme: light;
   --bg: #ffdd55;                   /* mockup ground */
@@ -18,7 +20,7 @@
   --line: #111111;                 /* mockup 3px borders */
   --text: #111111;                 /* 14.14:1 on --bg, 18.88:1 on --surface; mockup ink */
   --text-dim: #4a4a4a;             /* 6.64:1 on --bg */
-  --text-faint: #6b6b6b;
+  --text-faint: #595959;           /* 5.25:1 on --bg, 5.87:1 on --surface-sunken; #6b6b6b was 3.99:1 on the yellow */
   --accent: #111111;               /* mockup mic */
   --accent-soft: #ff7ab6;          /* mockup your bubble */
   --accent-ink: #111111;           /* 7.83:1 on --accent-soft */
@@ -34,3 +36,445 @@
   --shadow: 3px 3px 0 #111111;     /* mockup TURN badge */
   --shadow-lift: 5px 5px 0 #ff7ab6; /* mockup mic */
 }
+
+/* ---------- type, borders, radii ----------
+   Archivo Black has no Hangul, and a stack that starts with it hands Korean
+   text its spaces and punctuation (wide gaps, a Latin "?"). So it carries
+   only what is Latin by construction: the logo word, the figures, and the
+   English marks this file prints itself (HOST, YOU, BETTER, SCENARIO, Tap
+   the mic). Korean titles and button labels take Black Han Sans, the heavy
+   Korean face, with Pretendard at 800 after it for the syllables Black Han
+   Sans does not draw. Both display faces come in one weight: weight
+   synthesis is off so the browser does not smear a fake bold over them when
+   a rule asks for 800 on Pretendard's behalf. Square everywhere, 3px #111
+   borders, hard offset shadows. */
+:root[data-theme="brutal"] {
+  --font-sans: Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Black Han Sans", Pretendard, sans-serif;
+  --font-mono: Pretendard, monospace;
+  --bt-latin: "Archivo Black", "Black Han Sans", Pretendard, sans-serif;
+  --border-w: 3px;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+  --shadow-hard: 6px 6px 0 #111111;   /* mockup scenario card */
+  --bt-shadow-sm: 4px 4px 0 #111111;  /* mockup bubbles */
+  --label-case: uppercase;
+  --label-spacing: 1px;
+  font-synthesis-weight: none;
+}
+
+/* ---------- header: the black logo block and MONOLOGUE ----------
+   The mark is the mockup's 40px black square with the bars in the yellow;
+   the svg's rounded bars are squared off. The word is Archivo Black at 20px
+   in capitals. A 3px rule under the header. */
+:root[data-theme="brutal"] header { border-bottom: 3px solid var(--line); }
+:root[data-theme="brutal"] h1 {
+  font-family: var(--bt-latin); font-size: 20px; font-weight: 400; line-height: 1;
+  letter-spacing: .5px; text-transform: uppercase;
+}
+:root[data-theme="brutal"] .brand { gap: 10px; color: var(--text); }
+:root[data-theme="brutal"] .brand-mark {
+  width: 40px; height: 40px; padding: 8px;
+  background: var(--text); color: var(--bg);   /* 14.14:1, the mockup's bars */
+}
+:root[data-theme="brutal"] .brand-mark rect { rx: 0; ry: 0; }
+/* The toast sits under the header by arithmetic (components.css): the 설정
+   key's border is 3px a side here, not 1px (+4px), and the rule 3px (+2px). */
+:root[data-theme="brutal"] .toast {
+  top: calc(var(--space-4) * 2 + var(--space-2) * 2 + var(--text-base) * 1.55 + 6px + 3px + var(--space-2));
+}
+@media (max-width: 480px) {
+  :root[data-theme="brutal"] h1 { font-size: 16px; }
+  :root[data-theme="brutal"] .brand { gap: 8px; }
+  :root[data-theme="brutal"] .brand-mark { width: 32px; height: 32px; padding: 6px; }
+  :root[data-theme="brutal"] .status button { padding-left: 10px; padding-right: 10px; }
+}
+
+/* ---------- titles, labels ----------
+   Every h2 and the big Korean titles are Black Han Sans, in the ink rather
+   than the default's dim grey, at normal tracking (the default's negative
+   em tracking crushes a heavy face). The app's labels are Korean: bold ink,
+   no capitals, no tracking. */
+:root[data-theme="brutal"] h2,
+:root[data-theme="brutal"] #home-greeting,
+:root[data-theme="brutal"] .today-title,
+:root[data-theme="brutal"] .mode .n,
+:root[data-theme="brutal"] #report-headline,
+:root[data-theme="brutal"] .state-level-name,
+:root[data-theme="brutal"] .report-wait-title {
+  font-family: var(--font-display); font-weight: 800; letter-spacing: normal; color: var(--text);
+}
+:root[data-theme="brutal"] .label { color: var(--text); font-weight: 800; letter-spacing: normal; }
+
+/* Figures in Archivo Black: readouts that are digits, a clock, "3일", "85%".
+   The growth tiles' unit (<small>) is Korean and goes back to Pretendard. */
+:root[data-theme="brutal"] .stat .v,
+:root[data-theme="brutal"] .state-nums .v,
+:root[data-theme="brutal"] .growth-tile .v,
+:root[data-theme="brutal"] .timed-big,
+:root[data-theme="brutal"] .lt-big {
+  font-family: var(--bt-latin); font-weight: 400; letter-spacing: 0;
+}
+:root[data-theme="brutal"] .growth-tile .v small { font-family: var(--font-sans); font-weight: 700; }
+:root[data-theme="brutal"] .ring-num { font-family: var(--bt-latin); font-weight: 400; }
+
+/* ---------- cards: white, 3px black, a hard shadow ----------
+   The big cards take the mockup scenario card's 6px shadow, the small ones
+   the bubbles' 4px. */
+:root[data-theme="brutal"] .panel,
+:root[data-theme="brutal"] .home-hero,
+:root[data-theme="brutal"] .report-card,
+:root[data-theme="brutal"] .lt-card,
+:root[data-theme="brutal"] .timed-card,
+:root[data-theme="brutal"] .shadow-card,
+:root[data-theme="brutal"] .report-wait-card,
+:root[data-theme="brutal"] .side-panel,
+:root[data-theme="brutal"] .growth-block,
+:root[data-theme="brutal"] .level-strip,
+:root[data-theme="brutal"] dialog {
+  background: var(--surface); border: 3px solid var(--line); border-radius: 0;
+  box-shadow: var(--shadow-hard);
+}
+:root[data-theme="brutal"] .review-card,
+:root[data-theme="brutal"] .growth-tile,
+:root[data-theme="brutal"] .resume-box,
+:root[data-theme="brutal"] .coach,
+:root[data-theme="brutal"] .toast {
+  border: 3px solid var(--line); border-radius: 0; box-shadow: var(--bt-shadow-sm);
+}
+/* The toast floats over the page: solid white, not the default's see-through
+   warning wash. */
+:root[data-theme="brutal"] .toast { background: var(--surface); color: var(--text); }
+:root[data-theme="brutal"] .growth-tip { border: 3px solid var(--line); box-shadow: var(--shadow); }
+/* The folds on home clip their card (overflow: hidden, so they can shut to
+   nothing); the card leaves its shadow room inside the fold. */
+:root[data-theme="brutal"] .resume-clip > .resume-box,
+:root[data-theme="brutal"] .review-home-clip > .panel,
+:root[data-theme="brutal"] .leveltest-home-clip > .panel { margin: 0 6px 6px 0; }
+/* Below 900px the hero lets go of its cards and the recommendation wears
+   the frame itself. */
+@media (max-width: 900px) {
+  :root[data-theme="brutal"] #today-card {
+    border: 3px solid var(--line); box-shadow: var(--shadow-hard);
+  }
+}
+/* The target sentence and the recommendation: the "your line" pink in a 3px
+   frame (ink on pink, 7.83:1). */
+:root[data-theme="brutal"] .home-target,
+:root[data-theme="brutal"] .recommend {
+  border: 3px solid var(--line); box-shadow: var(--bt-shadow-sm);
+}
+/* Report rows: a 2px rule between them, one step under the card's frame. */
+:root[data-theme="brutal"] .fix-row { border-bottom-width: 2px; }
+
+/* ---------- keys ----------
+   Every ordinary button is the mockup's SEND: white, 3px black, a 3px hard
+   shadow, its label in Black Han Sans. A press moves the key into its
+   shadow -- a transform, so its box, and everything around it, stays put.
+   Link-like, grouped and tile buttons are left out here and styled below.
+   The exclusions are chained :not()s inside :where(), so the rule stays at
+   (0,2,1) whatever they name. */
+:root[data-theme="brutal"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)) {
+  background: var(--surface); color: var(--text); border: 3px solid var(--line);
+  box-shadow: var(--shadow); font-family: var(--font-display); font-weight: 800;
+}
+:root[data-theme="brutal"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)):hover:not(:disabled) {
+  background: var(--surface-sunken);   /* ink 15.82:1 */
+}
+:root[data-theme="brutal"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)):active:not(:disabled) {
+  transform: translate(3px, 3px); box-shadow: 0 0 0 var(--line);
+}
+/* 삭제 keys keep their correction lime (ink 14.52:1). */
+:root[data-theme="brutal"] button.danger,
+:root[data-theme="brutal"] button.danger:hover:not(:disabled) { background: var(--correct-bg); color: var(--correct-ink); }
+
+/* Primary is the mockup's black key (the mic's colours): yellow print on
+   #111, 14.14:1. Pointing at it turns it the pink with ink print (7.83:1); a
+   press sinks it back to black and into its shadow. tests/test_themes_css.py
+   measures all three. */
+:root[data-theme="brutal"] button.primary {
+  background: var(--accent); color: var(--on-accent); border-color: var(--line);
+}
+:root[data-theme="brutal"] button.primary:hover:not(:disabled) {
+  background: var(--accent-soft); color: var(--accent-ink);
+}
+:root[data-theme="brutal"] button.primary:active:not(:disabled) {
+  background: var(--accent); color: var(--on-accent);
+}
+/* 시작 carries the mic's 5px pink shadow (--shadow-lift; components.css
+   keys it on the id), so its press travels 5px. */
+:root[data-theme="brutal"] #btn-start:active:not(:disabled) {
+  transform: translate(5px, 5px); box-shadow: 0 0 0 var(--accent-soft);
+}
+
+/* Link-like words: ink, and a pale yellow under the pointer rather than the
+   default's pink wash. */
+:root[data-theme="brutal"] #btn-resume:hover,
+:root[data-theme="brutal"] #review-home-go:hover { background: var(--surface-sunken); }
+:root[data-theme="brutal"] button.meaning:hover { color: var(--text); text-decoration: underline; }
+
+/* ---------- tiles you pick from ----------
+   White blocks in the 3px frame with the bubbles' 4px shadow; pointing at
+   one tints it the pale yellow, the chosen one is the pink with every line
+   on it in the ink (the dim grey is 3.68:1 on pink). They press like keys. */
+:root[data-theme="brutal"] .mode,
+:root[data-theme="brutal"] .theme-card,
+:root[data-theme="brutal"] .question-card,
+:root[data-theme="brutal"] .recent-theme {
+  background: var(--surface); color: var(--text); border: 3px solid var(--line); border-radius: 0;
+  box-shadow: var(--bt-shadow-sm);
+}
+:root[data-theme="brutal"] .theme-card:hover:not(:disabled):not(.on),
+:root[data-theme="brutal"] .question-card:hover:not(:disabled):not(.on),
+:root[data-theme="brutal"] .recent-theme:hover:not(:disabled),
+:root[data-theme="brutal"] #home .modes .mode:hover { background: var(--surface-sunken); border-color: var(--line); }
+:root[data-theme="brutal"] .theme-card.on,
+:root[data-theme="brutal"] .question-card.on { background: var(--accent-soft); box-shadow: var(--bt-shadow-sm); }
+:root[data-theme="brutal"] .theme-card.on .s,
+:root[data-theme="brutal"] .question-card.on .m,
+:root[data-theme="brutal"] .question-card.on .h { color: var(--accent-ink); }
+:root[data-theme="brutal"] .mode:active:not(:disabled),
+:root[data-theme="brutal"] .theme-card:active:not(:disabled),
+:root[data-theme="brutal"] .question-card:active:not(:disabled),
+:root[data-theme="brutal"] .recent-theme:active:not(:disabled) {
+  transform: translate(4px, 4px); box-shadow: 0 0 0 var(--line);
+}
+/* The mode icon: the mic's black square with the glyph in the yellow. */
+:root[data-theme="brutal"] .mode .ic,
+:root[data-theme="brutal"] #home .modes .mode:hover .ic { background: var(--accent); color: var(--on-accent); }
+
+/* ---------- tabs and segments: a framed strip, the chosen one black ----------
+   Yellow on #111 (14.14:1); the focus ring on the black one is pink so it
+   still shows. */
+:root[data-theme="brutal"] .tabs,
+:root[data-theme="brutal"] .seg {
+  background: var(--surface); border: 3px solid var(--line); box-shadow: var(--shadow);
+  padding: 0; gap: 0;
+}
+:root[data-theme="brutal"] .tabs button,
+:root[data-theme="brutal"] .seg button { color: var(--text); font-family: var(--font-display); font-weight: 800; }
+:root[data-theme="brutal"] .tabs button:hover:not(.on),
+:root[data-theme="brutal"] .seg button:hover:not(.on) { background: var(--surface-sunken); }
+:root[data-theme="brutal"] .tabs button.on,
+:root[data-theme="brutal"] .seg button.on,
+:root[data-theme="brutal"] .mypage-tabs [role="tab"][aria-selected="true"] {
+  background: var(--accent); color: var(--on-accent); box-shadow: none;
+}
+:root[data-theme="brutal"] .mypage-tabs [role="tab"] { color: var(--text); }
+:root[data-theme="brutal"] .mypage-tabs [aria-selected="true"] .tab-n { color: var(--on-accent); }
+:root[data-theme="brutal"] .tabs button.on:focus-visible,
+:root[data-theme="brutal"] .seg button.on:focus-visible,
+:root[data-theme="brutal"] .mypage-tabs [role="tab"][aria-selected="true"]:focus-visible {
+  outline-color: var(--accent-soft); outline-offset: -5px;
+}
+
+/* ---------- fields ----------
+   The mockup's type-in box: white, 3px black, square (the border and radius
+   come from --border-w / --radius-sm). */
+:root[data-theme="brutal"] input::placeholder { color: var(--text-faint); opacity: 1; }
+
+/* ---------- bars, dots, rings ----------
+   The default draws a track in --line and its fill in --accent; here both
+   are #111, so the fill takes the pink and the track opens up. */
+:root[data-theme="brutal"] .tag-bar .track {
+  height: 10px; background: var(--surface); border: 2px solid var(--line);
+}
+:root[data-theme="brutal"] .tag-bar .fill,
+:root[data-theme="brutal"] .lt-level-fill { background: var(--accent-soft); }
+:root[data-theme="brutal"] .lt-level-track { background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
+:root[data-theme="brutal"] .ring-fill { stroke: var(--accent-soft); stroke-linecap: butt; }
+:root[data-theme="brutal"] .week-days .day .dot {
+  border-radius: 0; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line);
+}
+:root[data-theme="brutal"] .week-days .day.practiced .dot { background: var(--accent); }
+:root[data-theme="brutal"] .growth-chart .grid { stroke-opacity: .18; }
+:root[data-theme="brutal"] .growth-chart .series-line { stroke-width: 3; stroke-linecap: square; stroke-linejoin: miter; }
+:root[data-theme="brutal"] .growth-chart .series-dot { fill: var(--accent-soft); stroke: var(--line); }
+:root[data-theme="brutal"] .dot,
+:root[data-theme="brutal"] .timed-dot,
+:root[data-theme="brutal"] .lt-dot,
+:root[data-theme="brutal"] .heat-swatch,
+:root[data-theme="brutal"] .thinking i { border-radius: 0; }
+:root[data-theme="brutal"] .thinking i { width: 8px; height: 8px; background: var(--text); }
+
+/* ---------- conversation: bubbles ----------
+   The mockup's bubbles: 3px black frame, 4px hard shadow, square, 16px text,
+   14px between entries, the speaker printed above the words in 11px bold
+   capitals tracked 1px -- HOST on white on the left, YOU on the pink on the
+   right (ink on pink, 7.83:1). */
+:root[data-theme="brutal"] .msg {
+  border: 3px solid var(--line); border-radius: 0; box-shadow: var(--bt-shadow-sm);
+  margin: 0 0 14px; padding: 12px 14px;
+  font-size: 16px; line-height: 1.35; color: var(--text);
+}
+:root[data-theme="brutal"] .msg.bot { max-width: 78%; background: var(--surface); }
+:root[data-theme="brutal"] .msg.user { max-width: 82%; margin-left: auto; background: var(--accent-soft); }
+:root[data-theme="brutal"] .msg::before {
+  display: block; margin-bottom: 4px; pointer-events: none;
+  font-family: var(--font-sans); font-size: 11px; font-weight: 800; line-height: 1.3;
+  letter-spacing: var(--label-spacing); text-transform: var(--label-case);
+}
+:root[data-theme="brutal"] .msg.bot::before { content: "HOST"; }
+:root[data-theme="brutal"] .msg.user::before { content: "YOU"; }
+:root[data-theme="brutal"] .msg.user.undoable:hover { outline: 3px solid var(--line); outline-offset: 3px; }
+
+/* ---------- the verdict under YOU ----------
+   A clean take is a small sky-blue key under the bubble, on the right
+   (ink 14.17:1); what it opens are framed notes in their own colours. The
+   notes sit inside the detail's clip (overflow: hidden), so they keep a
+   frame and no shadow. */
+:root[data-theme="brutal"] .chip-row {
+  max-width: 82%; margin: 0 0 14px auto;
+  display: flex; flex-direction: column; align-items: flex-end;
+}
+:root[data-theme="brutal"] .chip-detail { align-self: stretch; }
+:root[data-theme="brutal"] .chip {
+  border: 3px solid var(--line); border-radius: 0; box-shadow: var(--shadow);
+  padding: 4px 10px; font-size: 12px; font-weight: 800; color: var(--text);
+}
+:root[data-theme="brutal"] .chip.ok { background: var(--suggest-bg); }
+:root[data-theme="brutal"] .chip.ok:hover { background: var(--surface); }
+:root[data-theme="brutal"] .chip.ok:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--line); }
+:root[data-theme="brutal"] .chip-block {
+  border: 3px solid var(--line); border-radius: 0; padding: 10px 12px; color: var(--text);
+}
+:root[data-theme="brutal"] .chip-block > .label { color: inherit; }
+
+/* ---------- the correction: the lime BETTER box ----------
+   The mockup's box: lime, 3px black, 4px shadow, a black BETTER tag in lime
+   capitals (14.52:1) on top. The verdict chip becomes that tag and the line
+   under it ("고칠 곳 · 관사", with a + saying it opens); opened, the box reads
+   as the mockup's -- the fixed sentence in bold 16px, then the explanation
+   at 14px, then the other wording and the re-speak key. The re-speak row is
+   display: contents so the fixed sentence can lead. The box is one width
+   shut and open, so opening it never makes it jump sideways. */
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) {
+  display: block; width: 88%; max-width: none; margin: 0 0 14px auto;
+  background: var(--correct-bg); color: var(--correct-ink);
+  border: 3px solid var(--line); box-shadow: var(--bt-shadow-sm); padding: 12px 14px;
+}
+:root[data-theme="brutal"] .chip.fix {
+  display: block; width: 100%; text-align: left;
+  background: none; color: var(--correct-ink); border: 0; box-shadow: none; padding: 0;
+  font-size: 14px; font-weight: 700; line-height: 1.4;
+}
+:root[data-theme="brutal"] .chip.fix::before {
+  content: "BETTER"; display: block; width: fit-content; margin-bottom: 6px; pointer-events: none;
+  padding: 3px 7px; background: var(--text); color: var(--correct-bg);   /* 14.52:1 */
+  font-size: 11px; font-weight: 800; line-height: 1.3;
+  letter-spacing: var(--label-spacing); text-transform: var(--label-case);
+}
+:root[data-theme="brutal"] .chip.fix::after { content: " +"; white-space: pre; pointer-events: none; }
+:root[data-theme="brutal"] .chip.fix[aria-expanded="true"]::after { content: " \2212"; }
+:root[data-theme="brutal"] .chip.fix:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:root[data-theme="brutal"] .chip.fix:focus-visible { outline: 3px solid var(--line); outline-offset: 4px; }
+
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .chip-detail-inner {
+  display: flex; flex-direction: column; gap: 6px;
+}
+/* A 2px spacer, so whatever leads the opened box sits 8px under the chip
+   line whichever block it is. */
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .chip-detail-inner::before {
+  content: ""; height: 2px; order: 0; pointer-events: none;
+}
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .chip-detail-inner > * { margin-top: 0; }
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .respeak-row { display: contents; }
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .respeak-target {
+  order: 1; padding: 0; font-size: 16px; font-weight: 700; line-height: 1.35;
+}
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .chip-block {
+  margin: 0; padding: 0; border: 0; background: none; color: var(--correct-ink);
+  font-size: 14px; line-height: 1.4;
+}
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .chip-block.corr { order: 2; }
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .chip-block.sug { order: 3; }
+/* The re-speak key keeps 3px under it for its shadow: the detail clips. */
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .respeak {
+  order: 4; align-self: flex-start; margin: 4px 0 3px;
+}
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .respeak-result,
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .respeak-result.good,
+:root[data-theme="brutal"] .chip-row:has(> .chip.fix) .respeak-result.bad {
+  order: 5; margin: 0; color: var(--correct-ink); font-weight: 700;
+}
+
+/* 뭐라고 하지?: a sky-blue box under the host's, on the left. */
+:root[data-theme="brutal"] .suggest-card {
+  max-width: 82%; margin: 0 auto 14px 0;
+  border: 3px solid var(--line); border-radius: 0; box-shadow: var(--bt-shadow-sm);
+  background: var(--suggest-bg); padding: 12px 14px;
+}
+:root[data-theme="brutal"] .suggest-title { font-weight: 800; }
+
+/* ---------- the goal panel: the mockup's SCENARIO card ----------
+   White, 3px, the 6px shadow; SCENARIO in small tracked capitals over the
+   panel's own title, which is set large in Black Han Sans. */
+:root[data-theme="brutal"] .side-panel { padding: 16px 18px; }
+:root[data-theme="brutal"] #panel-title {
+  margin: 0 0 6px; font-family: var(--font-display); font-size: 26px; font-weight: 800;
+  line-height: 1.1; color: var(--text);
+}
+:root[data-theme="brutal"] #panel-title::before {
+  content: "SCENARIO"; display: block; margin-bottom: 6px; pointer-events: none;
+  font-family: var(--font-sans); font-size: 12px; font-weight: 800; line-height: 1.3;
+  letter-spacing: var(--label-spacing); text-transform: var(--label-case);
+}
+:root[data-theme="brutal"] #panel-body li.current {
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+/* ---------- the deck: the mic, its prompt, the type-in row ----------
+   As the mockup: the black square mic on the left, "Tap the mic" in Archivo
+   Black and the hint beside it, the type-in row with the keys underneath.
+   Grid placement only -- #mic-hint keeps its two-line box and #btn-cancel
+   its held place, so the dock never changes height when a listen starts. */
+:root[data-theme="brutal"] #mic-dock {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: 16px; row-gap: 4px; align-items: start;
+  border-top: 3px solid var(--line); text-align: left;
+  padding: 16px 0 20px;
+}
+:root[data-theme="brutal"] #mic-dock::before {
+  content: "Tap the mic"; grid-column: 2; grid-row: 1; align-self: end; pointer-events: none;
+  font-family: var(--bt-latin); font-size: 18px; line-height: 1.2; color: var(--text);
+}
+:root[data-theme="brutal"] #btn-mic { grid-column: 1; grid-row: 1 / 4; align-self: center; }
+:root[data-theme="brutal"] #mic-hint { grid-column: 2; grid-row: 2; margin: 0; color: var(--text-dim); }
+:root[data-theme="brutal"] #btn-cancel { grid-column: 2; grid-row: 3; justify-self: start; margin: 0; }
+:root[data-theme="brutal"] #controls {
+  grid-column: 1 / -1; grid-row: 4; justify-content: flex-start; margin-top: 12px;
+}
+
+/* The mic: the mockup's 72px black square, 3px frame, the 5px pink shadow
+   (--shadow-lift), the glyph at 30px in the yellow (14.14:1). Pressed, and
+   while it listens, it sits down into its shadow and turns the pink with an
+   ink glyph (7.83:1) -- a transform, so the dock does not move. */
+:root[data-theme="brutal"] .mic {
+  width: 72px; height: 72px; border-radius: 0;
+  background: var(--accent); border: 3px solid var(--line);
+  box-shadow: var(--shadow-lift);
+}
+:root[data-theme="brutal"] .mic::after {
+  -webkit-mask-size: 30px 30px; mask-size: 30px 30px;
+}
+:root[data-theme="brutal"] .mic:active:not(:disabled),
+:root[data-theme="brutal"] .mic.listening {
+  transform: translate(5px, 5px); box-shadow: 0 0 0 var(--accent-soft);
+}
+:root[data-theme="brutal"] .mic.listening {
+  background: var(--accent-soft); opacity: 1; animation: none;
+}
+:root[data-theme="brutal"] .mic.listening::after { background: var(--accent-ink); }
+:root[data-theme="brutal"] .mic:focus-visible { outline: 3px solid var(--line); outline-offset: 8px; }
+
+/* The type-in row at the mockup's 46px: field, 보내기 and the other keys all
+   one height, whatever their label. */
+:root[data-theme="brutal"] #text-input {
+  flex: 1 1 200px; min-width: 0; max-width: none; height: 46px; font-size: 15px;
+  padding: 0 12px;
+}
+:root[data-theme="brutal"] #controls > button { height: 46px; padding-top: 0; padding-bottom: 0; }
+:root[data-theme="brutal"] #btn-send { padding: 0 18px; }
