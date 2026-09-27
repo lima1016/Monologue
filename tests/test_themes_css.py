@@ -365,8 +365,9 @@ def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
 
 # 터미널 writes its prompts, labels and hints in the dim/faint greens, and
 # they land on cards as well as on the page -- the mockup's #4F8A4A was
-# 4.23:1 on its card colour.
-DIM_ON_CARDS = ["terminal"]
+# 4.23:1 on its card colour. 픽셀's hints and faint text sit on the panel
+# blue and the slate as well (its first faint grey was 2.94:1 there).
+DIM_ON_CARDS = ["terminal", "pixel"]
 
 
 @pytest.mark.parametrize("theme", DIM_ON_CARDS)
@@ -388,7 +389,7 @@ def test_retro_dim_text_reads_on_page_and_cards(theme, fg, bg):
 # sets on the idle button carries into hover unless the theme writes its own
 # `:hover:not(:disabled)` rule. Themes join the list as their decoration
 # lands.
-PRIMARY_CHECKED = ["hardware", "terminal"]
+PRIMARY_CHECKED = ["hardware", "terminal", "pixel"]
 PRIMARY_STATES = {"idle": "", "hover": ":hover:not(:disabled)", "active": ":active:not(:disabled)"}
 
 
