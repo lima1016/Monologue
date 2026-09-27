@@ -42,9 +42,11 @@
    text its spaces and punctuation (wide gaps, a Latin "?"). So it carries
    only what is Latin by construction: the logo word, the figures, and the
    English marks this file prints itself (HOST, YOU, BETTER, SCENARIO, Tap
-   the mic). Korean titles and button labels take Black Han Sans, the heavy
-   Korean face, with Pretendard at 800 after it for the syllables Black Han
-   Sans does not draw. Both display faces come in one weight: weight
+   the mic). Black Han Sans, the heavy Korean face, is for the big Korean
+   titles only (18px and up): under that its strokes run together and a
+   label reads as a smear. Every smaller Korean title, label, tab and button
+   is Pretendard at 800. Pretendard also follows Black Han Sans for the
+   syllables it does not draw. Both display faces come in one weight: weight
    synthesis is off so the browser does not smear a fake bold over them when
    a rule asks for 800 on Pretendard's behalf. Square everywhere, 3px #111
    borders, hard offset shadows. */
@@ -93,17 +95,22 @@
 }
 
 /* ---------- titles, labels ----------
-   Every h2 and the big Korean titles are Black Han Sans, in the ink rather
-   than the default's dim grey, at normal tracking (the default's negative
-   em tracking crushes a heavy face). The app's labels are Korean: bold ink,
-   no capitals, no tracking. */
+   Titles are in the ink rather than the default's dim grey, at normal
+   tracking (the default's negative em tracking crushes a heavy face). Only
+   the ones set at 18px or more take Black Han Sans (21-34px here); a plain
+   h2 is a 15-17px section heading and stays Pretendard 800, as does the
+   17px report-wait title. The app's labels are Korean: bold ink, no
+   capitals, no tracking. */
 :root[data-theme="brutal"] h2,
+:root[data-theme="brutal"] .report-wait-title {
+  font-family: var(--font-sans); font-weight: 800; letter-spacing: normal; color: var(--text);
+}
 :root[data-theme="brutal"] #home-greeting,
+:root[data-theme="brutal"] .mypage-head h2,
 :root[data-theme="brutal"] .today-title,
 :root[data-theme="brutal"] .mode .n,
 :root[data-theme="brutal"] #report-headline,
-:root[data-theme="brutal"] .state-level-name,
-:root[data-theme="brutal"] .report-wait-title {
+:root[data-theme="brutal"] .state-level-name {
   font-family: var(--font-display); font-weight: 800; letter-spacing: normal; color: var(--text);
 }
 :root[data-theme="brutal"] .label { color: var(--text); font-weight: 800; letter-spacing: normal; }
@@ -171,14 +178,15 @@
 
 /* ---------- keys ----------
    Every ordinary button is the mockup's SEND: white, 3px black, a 3px hard
-   shadow, its label in Black Han Sans. A press moves the key into its
+   shadow, its label in Pretendard 800 (Black Han Sans smears at a key's
+   15px). A press moves the key into its
    shadow -- a transform, so its box, and everything around it, stays put.
    Link-like, grouped and tile buttons are left out here and styled below.
    The exclusions are chained :not()s inside :where(), so the rule stays at
    (0,2,1) whatever they name. */
 :root[data-theme="brutal"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)) {
   background: var(--surface); color: var(--text); border: 3px solid var(--line);
-  box-shadow: var(--shadow); font-family: var(--font-display); font-weight: 800;
+  box-shadow: var(--shadow); font-family: var(--font-sans); font-weight: 800;
 }
 :root[data-theme="brutal"] button:where(:not(.mic):not(.chip):not(.meaning):not(.swatch):not(.mode):not(.theme-card):not(.question-card):not(.recent-theme):not([role="tab"]):not(.link):not(.explain):not(#notice-close):not(#btn-resume):not(#review-home-go):not(.tabs button):not(.seg button):not(.today-alt button)):hover:not(:disabled) {
   background: var(--surface-sunken);   /* ink 15.82:1 */
@@ -254,7 +262,7 @@
   padding: 0; gap: 0;
 }
 :root[data-theme="brutal"] .tabs button,
-:root[data-theme="brutal"] .seg button { color: var(--text); font-family: var(--font-display); font-weight: 800; }
+:root[data-theme="brutal"] .seg button { color: var(--text); font-family: var(--font-sans); font-weight: 800; }
 :root[data-theme="brutal"] .tabs button:hover:not(.on),
 :root[data-theme="brutal"] .seg button:hover:not(.on) { background: var(--surface-sunken); }
 :root[data-theme="brutal"] .tabs button.on,
