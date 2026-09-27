@@ -75,14 +75,19 @@
   :root[data-theme="hardware"] h1 { font-size: 22px; }
 }
 
-/* ---------- labels: uppercase mono, wide tracking ----------
-   --text-dim, not --text-faint: faint is 3.2:1 on the card grey. :where()
+/* ---------- labels: mono ----------
+   The wide uppercase tracking (--label-spacing) is only for the English
+   words this file prints itself (HOST, YOU, TAPE LOG, LIVE, CORRECTION,
+   INPUT LEVEL, REC). The app's own labels, tabs, chips and buttons carry
+   Korean, and 1.5px between Hangul syllables pulls a word apart -- so they
+   keep the mono face (Hangul falls through to Pretendard) at normal
+   tracking. --text-dim, not --text-faint: faint is 3.2:1 on the card grey. :where()
    holds this at (0,2,0) -- a tie with the two screens that colour their
    label, which this file then wins on order, so those two are restated
    after it. */
 :root[data-theme="hardware"] :where(.label) {
   font-family: var(--font-mono); font-weight: 500;
-  text-transform: var(--label-case); letter-spacing: var(--label-spacing);
+  text-transform: var(--label-case); letter-spacing: normal;
   color: var(--text-dim);
 }
 :root[data-theme="hardware"] .today-card .label,
@@ -90,7 +95,7 @@
 :root[data-theme="hardware"] .tabs button,
 :root[data-theme="hardware"] .seg button,
 :root[data-theme="hardware"] .mypage-tabs [role="tab"] {
-  font-family: var(--font-mono); letter-spacing: 1px;
+  font-family: var(--font-mono);
 }
 /* The pressed key: with no shadows to raise a white tab, the chosen one is a
    black key with light print. */
@@ -129,8 +134,7 @@
 :root[data-theme="hardware"] #btn-resume,
 :root[data-theme="hardware"] #review-home-go,
 :root[data-theme="hardware"] .ghost.link,
-:root[data-theme="hardware"] .tab-n,
-:root[data-theme="hardware"] .mypage-tabs [aria-selected="true"] .tab-n { color: var(--accent-ink); }
+:root[data-theme="hardware"] .tab-n { color: var(--accent-ink); }
 /* The mode tiles' icon: an orange glyph on a black key (5.60:1) rather than
    on a peach wash (2.64:1). */
 :root[data-theme="hardware"] .mode .ic,
@@ -138,6 +142,24 @@
 /* The hero is framed by a panel rule like every other section; orange is not
    a frame colour in this theme. */
 :root[data-theme="hardware"] .home-hero { border-color: var(--line); }
+/* No orange washes: --accent-soft is a large peach fill wherever the default
+   palette uses it. The target sentence and the recommendation become plain
+   panels with a 4px orange tick on the left (the mark); the selected my-page
+   tab is a black key like the other tabs, its count lit orange (5.60:1);
+   hover tints go to the sunken panel grey. */
+:root[data-theme="hardware"] .home-target,
+:root[data-theme="hardware"] .recommend {
+  background: var(--surface); border: 1px solid var(--line);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+:root[data-theme="hardware"] .mypage-tabs [role="tab"][aria-selected="true"] { background: var(--text); color: var(--surface); }
+:root[data-theme="hardware"] .mypage-tabs [aria-selected="true"] .tab-n { color: var(--accent); }
+:root[data-theme="hardware"] #home .modes .mode:hover { background: var(--surface-sunken); border-color: var(--line); }
+:root[data-theme="hardware"] .theme-card:hover:not(:disabled):not(.on),
+:root[data-theme="hardware"] .question-card:hover:not(:disabled):not(.on) { background: var(--surface); }
+:root[data-theme="hardware"] .recent-theme:hover:not(:disabled),
+:root[data-theme="hardware"] #btn-resume:hover,
+:root[data-theme="hardware"] #review-home-go:hover { background: var(--surface-sunken); }
 
 /* ---------- big numbers in dot matrix ---------- */
 :root[data-theme="hardware"] .stat .v,
@@ -147,6 +169,13 @@
 :root[data-theme="hardware"] .lt-big,
 :root[data-theme="hardware"] .lt-cefr {
   font-family: var(--font-display); font-weight: 900; letter-spacing: 0;
+}
+/* The growth tiles clip their number (nowrap, overflow hidden, one 1.2 line).
+   Doto's dots sit taller in the line box and its cells run wider than
+   Pretendard's figures, so the tile gives it a 1.35 line and pulls the cells
+   in a touch. The box is this height in every state. */
+:root[data-theme="hardware"] .growth-tile .v {
+  line-height: 1.35; min-height: calc(var(--text-2xl) * 1.35); letter-spacing: -.02em;
 }
 :root[data-theme="hardware"] .ring-num { font-family: var(--font-display); font-weight: 900; }
 
@@ -227,7 +256,7 @@
    take, orange on black for one to fix. */
 :root[data-theme="hardware"] .chip {
   display: inline-flex; align-items: center; gap: 6px;
-  font-family: var(--font-mono); font-weight: 500; letter-spacing: 1px;
+  font-family: var(--font-mono); font-weight: 500;
   border: 1px solid var(--line); border-radius: 0;
 }
 :root[data-theme="hardware"] .chip::before {
@@ -240,7 +269,8 @@
 
 /* The correction: the mockup's black box, light print (16.42:1), and a label
    line reading "■ CORRECTION · 교정" with the square in REC orange. The
-   alternative is its light sibling with a green lamp. */
+   alternative is its light sibling: the same lamp in green, and only its
+   own Korean label (the mockup has no suggestion block to take words from). */
 :root[data-theme="hardware"] .chip-block {
   border: 0; border-radius: 0; padding: 10px 12px;
 }
@@ -249,21 +279,19 @@
   background: var(--suggest-bg); color: var(--suggest-ink); border: 1px solid var(--line);
 }
 :root[data-theme="hardware"] .chip-block > .label {
-  display: block; margin: 0 0 6px; font-size: 10px; line-height: 15px;
+  display: block; margin: 0 0 6px; line-height: 15px;
 }
 :root[data-theme="hardware"] .chip-block.corr > .label { color: #b5b4ae; }  /* mockup's note grey, 8.86:1 on #141414 */
 :root[data-theme="hardware"] .chip-block.sug > .label { color: var(--suggest-ink); }
-:root[data-theme="hardware"] .chip-block > .label::before {
-  padding-left: 16px; margin-right: 6px; pointer-events: none;
-  background-position: left center; background-size: 8px 8px; background-repeat: no-repeat;
-}
 :root[data-theme="hardware"] .chip-block.corr > .label::before {
-  content: "CORRECTION ·";
-  background-image: linear-gradient(var(--accent), var(--accent));
+  content: "CORRECTION ·"; pointer-events: none;
+  padding-left: 16px; margin-right: 6px;
+  font-size: 10px; letter-spacing: var(--label-spacing);
+  background: linear-gradient(var(--accent), var(--accent)) left center / 8px 8px no-repeat;
 }
 :root[data-theme="hardware"] .chip-block.sug > .label::before {
-  content: "ALT TAKE ·";
-  background-image: linear-gradient(var(--suggest), var(--suggest));
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px;
+  pointer-events: none; background: var(--suggest);
 }
 
 /* 뭐라고 하지?: a note clipped in under the HOST row, in the text column. */
@@ -273,18 +301,18 @@
   background: var(--suggest-bg);
 }
 :root[data-theme="hardware"] .suggest-title {
-  font-family: var(--font-mono); font-weight: 500; letter-spacing: 1px;
+  font-family: var(--font-mono); font-weight: 500;
 }
 
 /* ---------- the goal panel: a labelled instrument panel ---------- */
 :root[data-theme="hardware"] .side-panel { background: var(--surface); padding: 0; }
 :root[data-theme="hardware"] #panel-title {
   margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--line);
-  font-size: 10px; line-height: 15px; color: var(--text);
+  line-height: 15px; color: var(--text);
 }
 :root[data-theme="hardware"] #panel-body { padding: var(--space-3); }
 :root[data-theme="hardware"] #panel-body li.current {
-  background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--surface-sunken); box-shadow: inset 3px 0 0 var(--accent);
 }
 
 /* ---------- the deck: REC button, input level, hint, keys ----------
@@ -339,9 +367,9 @@
 /* The type-in field is the mockup's: mono, 44px tall, square. */
 :root[data-theme="hardware"] #text-input {
   flex: 1 1 220px; max-width: none; height: 44px;
-  font-family: var(--font-mono); letter-spacing: .5px;
+  font-family: var(--font-mono);
 }
-:root[data-theme="hardware"] #btn-send { height: 44px; letter-spacing: 1.5px; }
+:root[data-theme="hardware"] #btn-send { height: 44px; }
 
 /* A phone: a narrower index column leaves the text its room. */
 @media (max-width: 480px) {
