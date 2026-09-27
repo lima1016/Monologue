@@ -391,3 +391,20 @@ def test_health_notice_fades_without_transform():
     assert "opacity: 1" in shown
     assert "transform" not in shown
     assert ".health-notice[hidden] {" not in css
+
+
+def test_stable_button_widths_budget_the_themes_own_border():
+    """A .btn-stable width (and the skeleton that stands in for one) counts
+    the button's two borders as 2 * var(--border-w), never a literal 2px: a
+    retro theme's 3-4px border would otherwise eat into the label's room, and
+    the key would grow a few pixels when its longer label arrives."""
+    css = re.sub(r"/\*.*?\*/", "", _all_css(), flags=re.S)
+    found = 0
+    for head, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if not re.search(r"btn-stable|skel-btn", head):
+            continue
+        for prop, value in re.findall(r"(?:^|;)\s*((?:min-)?(?:width|height))\s*:\s*(calc\([^;]*)", body):
+            found += 1
+            assert not re.search(r"\+\s*2px\s*\)", value), f"{head.strip()} {prop}: {value}"
+            assert "2 * var(--border-w)" in value, f"{head.strip()} {prop}: {value}"
+    assert found >= 8

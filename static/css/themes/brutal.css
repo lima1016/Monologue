@@ -113,6 +113,12 @@
 :root[data-theme="brutal"] .state-level-name {
   font-family: var(--font-display); font-weight: 800; letter-spacing: normal; color: var(--text);
 }
+/* A phone sets the mode tiles' names at 15px (components.css), under the
+   18px floor: Pretendard 800 there. The others stay 21px or more at every
+   width (.today-title and .mypage-head h2 come down to 21px, no further). */
+@media (max-width: 480px) {
+  :root[data-theme="brutal"] .mode .n { font-family: var(--font-sans); }
+}
 :root[data-theme="brutal"] .label { color: var(--text); font-weight: 800; letter-spacing: normal; }
 
 /* Figures in Archivo Black: readouts that are digits, a clock, "3일", "85%".

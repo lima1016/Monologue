@@ -702,7 +702,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    .btn-stable, whose 8.5em is sized for 자유 대화로 시작; this label is nine
    glyphs (seven syllables, two spaces, an ellipsis), so it overrides the
    width the way .btn-stable's own comment asks a longer label to. */
-#btn-end.btn-stable { min-width: calc(9em + var(--space-4) * 2 + 2px); }
+#btn-end.btn-stable { min-width: calc(9em + var(--space-4) * 2 + 2 * var(--border-w)); }
 #controls input { max-width: 420px; flex: 0 1 420px; }
 
 @media (max-width: 900px) {
@@ -1029,7 +1029,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .target-actions button { background: var(--surface); color: var(--text); font-size: var(--text-sm);
                          padding: var(--space-1) var(--space-3); }
 /* ▶ 들어 보기 <-> 음성 준비 중... keeps one width (spec R7). */
-.target-actions .btn-stable { min-width: calc(7.5em + var(--space-3) * 2 + 2px); }
+.target-actions .btn-stable { min-width: calc(7.5em + var(--space-3) * 2 + 2 * var(--border-w)); }
 
 .home-date { font-size: var(--text-sm); font-weight: 650; color: var(--accent);
              letter-spacing: .04em; margin: 0; }
@@ -1269,7 +1269,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
    longest label they carry, 자유 대화로 시작 -- eight syllables and a space at
    ~1em each, plus the button's own padding and border (border-box). Screens
    with a longer label override this with their own selector. */
-.btn-stable { min-width: calc(8.5em + var(--space-4) * 2 + 2px); }
+.btn-stable { min-width: calc(8.5em + var(--space-4) * 2 + 2 * var(--border-w)); }
 
 /* The destination. Full width because that is the plainest way to say "this is
    the thing you press" without adding a colour or a border the screen doesn't
@@ -1368,8 +1368,8 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
                  color: var(--text-dim); font-size: var(--text-sm); }
 .today-skel-chip { width: 6em; }
 .today-reason.skeleton { width: 45%; }
-.today-skel-btn { display: inline-block; width: calc(8.5em + var(--space-4) * 2 + 2px);
-                  height: calc(1.55em + var(--space-3) * 2 + 2px); border-radius: var(--radius); }
+.today-skel-btn { display: inline-block; width: calc(8.5em + var(--space-4) * 2 + 2 * var(--border-w));
+                  height: calc(1.55em + var(--space-3) * 2 + 2 * var(--border-w)); border-radius: var(--radius); }
 .today-loading .thinking { padding: 0; }
 /* Held one button tall even with no alternative (R5), so nothing below it
    moves between a one-card and a two-card answer. */
@@ -1403,7 +1403,7 @@ button.danger:hover:not(:disabled) { border-color: var(--correct-ink); }
 .review-home-actions button { font-size: var(--text-sm); padding: var(--space-1) var(--space-3); }
 /* ▶ 듣기 <-> 음성 준비 중... keeps one width (spec R7), same size as the review
    card's own 듣기 button on my page (mypage.js/.review-card .btn-stable). */
-.review-home-actions .btn-stable { min-width: calc(7.5em + var(--space-3) * 2 + 2px); }
+.review-home-actions .btn-stable { min-width: calc(7.5em + var(--space-3) * 2 + 2 * var(--border-w)); }
 #review-home-go { color: var(--accent); font-weight: 650; border-color: transparent; }
 #review-home-go:hover { background: var(--accent-soft); }
 
@@ -1688,9 +1688,9 @@ button.meaning:hover { color: var(--accent-ink); }
 .review-card .actions button { font-size: var(--text-sm); padding: var(--space-1) var(--space-3); }
 /* ▶ 듣기 <-> 음성 준비 중... and 🎤 말해보기 <-> 🎤 그만 말하기 keep one width
    (R7): the longer label, 음성 준비 중..., at this row's smaller type. */
-.review-card .btn-stable { min-width: calc(7.5em + var(--space-3) * 2 + 2px); }
-.skel-btn { display: inline-block; width: calc(7.5em + var(--space-3) * 2 + 2px);
-            height: calc(1.55em + var(--space-1) * 2 + 2px); font-size: var(--text-sm); }
+.review-card .btn-stable { min-width: calc(7.5em + var(--space-3) * 2 + 2 * var(--border-w)); }
+.skel-btn { display: inline-block; width: calc(7.5em + var(--space-3) * 2 + 2 * var(--border-w));
+            height: calc(1.55em + var(--space-1) * 2 + 2 * var(--border-w)); font-size: var(--text-sm); }
 /* Its own row, held while empty (R5), so a verdict does not grow the card. */
 .review-result { flex-basis: 100%; margin: 0; min-height: calc(var(--text-sm) * 1.55);
                  font-size: var(--text-sm); color: var(--text-dim); }
@@ -1701,7 +1701,7 @@ button.meaning:hover { color: var(--accent-ink); }
    count going down does not narrow the button. Its row is held while hidden
    (setShown), as 기록's 더 보기. */
 #btn-review-more { margin-top: var(--space-2); }
-#btn-review-more.btn-stable { min-width: calc(10em + var(--space-4) * 2 + 2px); }
+#btn-review-more.btn-stable { min-width: calc(10em + var(--space-4) * 2 + 2 * var(--border-w)); }
 /* A card brought out by 더 보기 or by one leaving fades in -- opacity only (R1). */
 .review-card.is-revealed { animation: tab-in var(--dur-fast) ease; }
 @media (prefers-reduced-motion: reduce) { .review-card.is-revealed { animation: none; } }
