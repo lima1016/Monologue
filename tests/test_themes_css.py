@@ -599,7 +599,9 @@ def _selectors(css):
 
 
 def _leaks(theme, css):
-    ok = (f':root[data-theme="{theme}"]', f'[data-theme="{theme}"]')
+    # Only the :root form: a bare [data-theme="<id>"] would also match the
+    # scenario buttons, which carry a data-theme of their own.
+    ok = f':root[data-theme="{theme}"]'
     bad = []
     for kind, text in _selectors(css):
         if kind == "sel" and not text.startswith(ok):
@@ -612,17 +614,18 @@ def _leaks(theme, css):
 def test_leak_check_catches_a_stray_rule():
     css = """:root[data-theme="pixel"] { --bg: #000; }
     /* .comment { } */
-    [data-theme="pixel"] .msg, .msg.user { color: red; }
+    :root[data-theme="pixel"] .msg, .msg.user, [data-theme="pixel"] .card { color: red; }
     @media (max-width: 600px) { .mic { width: 1px; } [data-theme="pixel"] .ok { x: y; } }
     @keyframes blink { from { opacity: 0; } }
     @keyframes pixel-blink { from { opacity: 0; } }"""
-    assert _leaks("pixel", css) == [".msg.user", ".mic", "@keyframes blink"]
+    assert _leaks("pixel", css) == [".msg.user", '[data-theme="pixel"] .card', ".mic",
+                                   '[data-theme="pixel"] .ok', "@keyframes blink"]
 
 
 @pytest.mark.parametrize("theme", RETRO_IDS)
 def test_retro_theme_rules_stay_under_their_theme(theme):
     """A theme's decoration must not reach any other theme: every selector
-    starts at `:root[data-theme="<id>"]` / `[data-theme="<id>"]`, and a
+    starts at `:root[data-theme="<id>"]`, and a
     keyframes name carries the theme id so two themes can't collide."""
     assert _leaks(theme, _read(THEME_DIR / f"{theme}.css")) == []
 
