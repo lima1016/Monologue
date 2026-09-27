@@ -363,6 +363,21 @@ def test_retro_inks_read_as_text_on_the_page_and_cards(theme, ink):
         assert ratio >= 4.5, f"{theme}: {ink} on {bg} is {ratio:.2f}:1"
 
 
+# 터미널 writes its prompts, labels and hints in the dim/faint greens, and
+# they land on cards as well as on the page -- the mockup's #4F8A4A was
+# 4.23:1 on its card colour.
+DIM_ON_CARDS = ["terminal"]
+
+
+@pytest.mark.parametrize("theme", DIM_ON_CARDS)
+@pytest.mark.parametrize("fg", ["--text-dim", "--text-faint"])
+@pytest.mark.parametrize("bg", ["--bg", "--surface", "--surface-sunken"])
+def test_retro_dim_text_reads_on_page_and_cards(theme, fg, bg):
+    t = resolve(theme, RETRO[theme])
+    ratio = contrast(_c(t, fg), _c(t, bg))
+    assert ratio >= 4.5, f"{theme}: {fg} on {bg} is {ratio:.2f}:1"
+
+
 # The primary button in each of its states. components.css paints it
 # --on-accent on --accent, and on hover --on-accent on --accent-ink -- a pair
 # no palette rule measures, and 2.46:1 in 녹음기's colours. A retro theme that

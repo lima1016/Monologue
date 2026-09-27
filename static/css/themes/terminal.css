@@ -18,8 +18,8 @@
   --surface-sunken: #0b120b;
   --line: #2e5a2a;                 /* mockup rules */
   --text: #9cff8f;                 /* 16.15:1 on --bg, 14.29:1 on --surface; mockup phosphor */
-  --text-dim: #4f8a4a;             /* 4.78:1 on --bg; mockup prompts / status */
-  --text-faint: #3f6e3b;
+  --text-dim: #5c9e56;             /* 6.11:1 on --bg, 5.41:1 on --surface; mockup #4F8A4A lifted (4.23:1 on cards) */
+  --text-faint: #55944f;           /* 5.41:1 on --bg, 4.79:1 on --surface; hint / faint text */
   --accent: #9cff8f;               /* mockup REC button */
   --accent-soft: #12301a;
   --accent-ink: #b6ffaa;           /* 12.21:1 on --accent-soft; mockup '+' line */
@@ -65,10 +65,12 @@
 /* ---------- the CRT: scanlines and a dark rim over the whole page ----------
    Two fixed layers on body, above the page but never in the way of a click.
    The mockup's values: a 1px dark line every 3px, and a 90px inset shadow
-   at .9. The settings dialog sits in the top layer, above both. */
+   at .9. z-index 10: over the page, under the header notice (15), the
+   report-wait card (20) and the toast (30), so those read undimmed; the
+   settings dialog sits in the top layer, above everything. */
 :root[data-theme="terminal"] body::before,
 :root[data-theme="terminal"] body::after {
-  content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none;
+  content: ""; position: fixed; inset: 0; z-index: 10; pointer-events: none;
 }
 :root[data-theme="terminal"] body::before {
   background-image: repeating-linear-gradient(rgba(0, 0, 0, .35) 0 1px, transparent 1px 3px);
@@ -96,7 +98,7 @@
 }
 
 /* ---------- labels, tabs, cards ----------
-   Labels are the mockup's dim green (4.78:1), not --text-faint (3.3:1).
+   Labels take the dim green (5.41:1 on cards) rather than the faint one.
    A chosen tab or segment is inverse video: black print on the phosphor. */
 :root[data-theme="terminal"] .label { color: var(--text-dim); font-weight: 400; }
 :root[data-theme="terminal"] #mic-hint { color: var(--text-dim); }
